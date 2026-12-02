@@ -1,3 +1,4 @@
+import { PostFirePending } from './PostFirePending'
 import { ChartLegend, useChartSeries, type ChartSeries } from './ChartLegend'
 import { useChartColors } from '../chartColors'
 import { useId } from 'react'
@@ -74,6 +75,7 @@ export function TaxChart(props: {
   const cadTick = useCadCompact()
   const k = props.scale ?? (() => 1)
   const persons = props.inputs.partner ? 2 : 1
+  if (props.result.rows.some(row => row.postFireIncomeTaxable)) return <PostFirePending surface="tax" />
   const data: TaxChartRow[] = props.result.rows
     .filter((r) => r.phase !== 'accumulation')
     .map((r) => {

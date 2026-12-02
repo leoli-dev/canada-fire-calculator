@@ -10,9 +10,9 @@ export const GUIDED_SECTIONS: GuidedSection[] = [
   { id: 2, key: 'income', fields: ['annualSavings', 'extraIncome'] },
   { id: 3, key: 'accounts', fields: ['balances', 'nonRegBook', 'lockedRetirement', 'fhsa', 'savingsSplit'] },
   { id: 4, key: 'housing', fields: ['principalResidence', 'investmentProperties', 'debts'] },
-  { id: 5, key: 'spending', fields: ['retirementSpending'] },
+  { id: 5, key: 'spending', fields: ['retirementSpending', 'postFireExpenses'] },
   { id: 6, key: 'benefits', fields: [
-    'cppStartAge', 'cppAnnualAt65', 'oasStartAge', 'oasAnnualAt65', 'pension',
+    'postFireIncomes', 'cppStartAge', 'cppAnnualAt65', 'oasStartAge', 'oasAnnualAt65', 'pension',
     'partner.cppStartAge', 'partner.cppAnnualAt65',
     'partner.oasStartAge', 'partner.oasAnnualAt65', 'partner.pension',
   ] },

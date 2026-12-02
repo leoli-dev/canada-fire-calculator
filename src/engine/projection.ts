@@ -1,3 +1,4 @@
+import { preparePostFire } from './postFireCashFlows'
 import { allocateOrderedWithdrawals, searchWithdrawalTarget } from './withdrawalSearch'
 import {
   ACCOUNT_TYPES,
@@ -66,7 +67,7 @@ function retirementAgeFor(inputs: Inputs, canonical?: InputsV2): (role: 'self' |
 }
 
 /** Annual tax context for a withdrawal whose cash must exist at year start. */
-function purchaseTaxIncrement(inputs: Inputs, age: number, rent: number, canonical?: InputsV2, legacyRules?: TaxRuleContext): (taxable: number, rrspGross: number) => number {
+function purchaseTaxIncrement(inputs: Inputs, age: number, rent: number, canonical?: InputsV2, legacyRules?: TaxRuleContext, postFireTaxable: [number, number] = [0, 0]): (taxable: number, rrspGross: number) => number {
   const partnerAge = inputs.partner ? inputs.partner.currentAge + age - inputs.currentAge : null
   const ages = partnerAge === null ? [age] : [age, partnerAge]
   const retirementAge = retirementAgeFor(inputs, canonical)
@@ -87,7 +88,7 @@ function purchaseTaxIncrement(inputs: Inputs, age: number, rent: number, canonic
   const totalTax = (purchaseTaxable: number, rrspGross: number) => {
     const share = (cpp + pension + rent + purchaseTaxable) / ages.length
     return ages.reduce((sum, personAge, i) => {
-      const personTaxable = share + (i === 0 ? extraIncome : 0)
+      const personTaxable = share + (i === 0 ? extraIncome : 0) + (postFireTaxable[i] ?? 0)
       const oas = oasAfterClawback(oasGross[i], personTaxable)
       return sum + incomeTax(personTaxable + oas, inputs.province, {
         age: personAge,
@@ -158,6 +159,8 @@ function evaluate(
   nonRegDistributions: number,
   rent: number,
   extraIncome: number,
+  postFireCash: number,
+  postFireTaxable: [number, number],
   nUnder6: number,
   n6to17: number,
   steps: Step[],
@@ -195,7 +198,7 @@ function evaluate(
   const sideKind = inputs.extraIncome?.kind ?? 'employment'
   const payroll = sideIncomeDeductions(extraIncome, sideKind, inputs.province, agesPerPerson[0])
   for (let i = 0; i < persons; i++) {
-    const personExtra = i === 0 ? extraIncome - payroll.taxDeduction : 0
+    const personExtra = (i === 0 ? extraIncome - payroll.taxDeduction : 0) + (postFireTaxable[i] ?? 0)
     const personTaxable = share + personExtra
     const personOas = oasAfterClawback(oasGrossPerPerson[i], personTaxable)
     oasNet += personOas
@@ -221,7 +224,7 @@ function evaluate(
   // cut-off, and the Allowance is computed inside that same category rather
   // than added from a household-wide helper.
   const receivingOas = oasGrossPerPerson.map((o) => o > 0)
-  const gisIncome = pooledTaxable + extraIncome - payroll.taxDeduction
+  const gisIncome = pooledTaxable + extraIncome - payroll.taxDeduction + postFireTaxable[0] + postFireTaxable[1]
   // One classification decides the row, the amount and the Allowance in pay.
   // The projection always has both spouses' ages and OAS flags, so the only
   // non-modelled outcome here is `none` (nobody draws OAS, so neither the GIS
@@ -233,18 +236,19 @@ function evaluate(
   })
   const gis = basisAnnualAmount(legacyBasis)
   // CCB's AFNI approximation, unlike GIS, includes OAS
-  const totalTaxable = pooledTaxable + extraIncome - payroll.taxDeduction + oasNet
+  const totalTaxable = pooledTaxable + extraIncome - payroll.taxDeduction + postFireTaxable[0] + postFireTaxable[1] + oasNet
   // BE-38 B2: the CCB is priced from the selected, sourced, versioned pack
   // (`anchorBenefitRules()`), not from a literal in benefits.ts.
   const ccb = ccbAnnual(nUnder6, n6to17, totalTaxable, anchorBenefitRules())
   let netCash =
-    cpp + pension + oasNet + gis + ccb + rent + extraIncome - payroll.contributions + w.tfsa + w.rrsp + w.nonReg - tax + prepaidPurchaseTax
+    cpp + pension + oasNet + gis + ccb + rent + extraIncome + postFireCash - payroll.contributions + w.tfsa + w.rrsp + w.nonReg - tax + prepaidPurchaseTax
   let rrspTax = totalTaxable > 0 ? tax * (w.rrsp / totalTaxable) : 0
   let taxablePerPerson = totalTaxable / persons
   if (canonical && taxYear !== undefined) {
     const person = personProjectionTax({ plan: canonical, inputs, year: taxYear,
       selfAge: agesPerPerson[0], withdrawals: w, registeredBalance: balances.rrsp,
       nonRegGainFraction: gainFraction,
+      postFireOther: Object.fromEntries(canonical.people.map(person => [person.id, postFireTaxable[person.role === 'self' ? 0 : 1]])),
       nonRegDistributions, rent, otherWork: extraIncome, otherWorkKind: sideKind, payroll, hbpIncome,
       oasGross: oasGrossPerPerson, purchaseRrspWithdrawal,
       purchaseNonRegTaxable, propertySaleTaxable, spousalAttribution })
@@ -274,7 +278,7 @@ function evaluate(
       const personGis = basisAnnualAmount(personBasis)
       const personCcb = ccbAnnual(nUnder6, n6to17, householdTaxable, anchorBenefitRules())
       // The ledger above deducted and credited the payroll; the cash is withheld here.
-      netCash = cpp + pension + oasNet + personGis + personCcb + rent + extraIncome - payroll.contributions + w.tfsa + w.rrsp + w.nonReg - tax + prepaidPurchaseTax
+      netCash = cpp + pension + oasNet + personGis + personCcb + rent + extraIncome + postFireCash - payroll.contributions + w.tfsa + w.rrsp + w.nonReg - tax + prepaidPurchaseTax
       return { withdrawals: w, tax, rrspTax, oasNet, gis: personGis, gisBasis: personBasis.status === 'modeled' ? personBasis : undefined, ccb: personCcb,
         netCash, taxablePerPerson, taxPeople, byPersonTax: person.tax.byPerson,
         spousalAttribution: person.spousalAttribution }
@@ -302,6 +306,8 @@ function solveWithdrawals(
   nonRegDistributions: number,
   rent: number,
   extraIncome: number,
+  postFireCash: number,
+  postFireTaxable: [number, number],
   nUnder6: number,
   n6to17: number,
   steps: Step[],
@@ -318,7 +324,7 @@ function solveWithdrawals(
 ): WithdrawalOutcome {
   const total = balances.tfsa + balances.rrsp + balances.nonReg
   const run = (G: number) =>
-    evaluate(G, balances, forcedRrsp, gainFraction, cpp, pension, oasGrossPerPerson, agesPerPerson, extraTaxable, nonRegDistributions, rent, extraIncome, nUnder6, n6to17, steps, inputs, prepaidPurchaseTax, purchaseRrspWithdrawal, purchaseNonRegTaxable, propertySaleTaxable, canonical, taxYear, spousalAttribution, legacyRules, hbpIncome)
+    evaluate(G, balances, forcedRrsp, gainFraction, cpp, pension, oasGrossPerPerson, agesPerPerson, extraTaxable, nonRegDistributions, rent, extraIncome, postFireCash, postFireTaxable, nUnder6, n6to17, steps, inputs, prepaidPurchaseTax, purchaseRrspWithdrawal, purchaseNonRegTaxable, propertySaleTaxable, canonical, taxYear, spousalAttribution, legacyRules, hbpIncome)
 
   return searchWithdrawalTarget(target, forcedRrsp, total, run)
 }
@@ -351,6 +357,7 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
   // figure in this run. The plan anchor is a published July-June period, so a
   // CCB amount is never silently indexed for a projected year.
   const benefitRules = benefitRuleProvenance(anchorBenefitRules())
+  const postFire = preparePostFire(inputs, { captureItems: options?.captureAnnualDetails ?? false })
   const bal: Record<AccountType, number> = { ...inputs.balances }
   // ACB stays in nominal dollars; liquid balances and public charts remain in
   // base-year purchasing power until the annual-state consumer migration.
@@ -486,8 +493,8 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
     let taxablePerPerson = 0
     let yearTaxPeople: TerminalTaxPerson[] = []
     let byPersonTax: YearRow['byPersonTax']
-    let taxBySource: TaxBySource = { rrsp: 0, nonReg: 0, cpp: 0, oas: 0, property: 0, extraIncome: 0, pension: 0 }
-    let taxableBySource: TaxBySource = { rrsp: 0, nonReg: 0, cpp: 0, oas: 0, property: 0, extraIncome: 0, pension: 0 }
+    let taxBySource: TaxBySource = { rrsp: 0, nonReg: 0, cpp: 0, oas: 0, property: 0, extraIncome: 0, postFireIncome: 0, pension: 0 }
+    let taxableBySource: TaxBySource = { rrsp: 0, nonReg: 0, cpp: 0, oas: 0, property: 0, extraIncome: 0, postFireIncome: 0, pension: 0 }
     let dpAccumTax = 0
     let hbpUnpaidTax = 0
     let purchaseTaxable = 0
@@ -503,6 +510,7 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
     const positions = () => ({ ...bal, fhsa: fhsaBal, locked: lockedBal,
       property: prValue + ips.reduce((sum, p) => sum + p.value, 0) })
     const detail = options?.captureAnnualDetails ? {
+      postFire: [] as NonNullable<YearRow['annualDetails']>['postFire'],
       taxLimitations: [] as NonNullable<YearRow['annualDetails']>['taxLimitations'],
       year: baseCalendarYear + yearIdx, factor,
       taxRules: taxRuleProvenance(rulesForCalendarYear(rules, baseCalendarYear + yearIdx)),
@@ -628,7 +636,7 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
         const plan = planPurchaseFunding(plannedPurchase, age, {
           balances: bal, fhsaBalance: fhsaActive ? fhsaBal : 0, nonRegBook: nonRegBookReal(),
           marginalRate: inputs.accumulationMarginalRate ?? 0.35,
-          taxOnWithdrawal: purchaseTaxIncrement(inputs, age, purchaseYearRent, canonical, rulesForCalendarYear(rules, baseCalendarYear + yearIdx)),
+          taxOnWithdrawal: purchaseTaxIncrement(inputs, age, purchaseYearRent, canonical, rulesForCalendarYear(rules, baseCalendarYear + yearIdx), postFire.at(yearIdx).incomeTaxableByPerson),
           annualSavings: 0, firstYearCost: 0, hbpLimit,
         })
         if (plan.gap) yearGaps.push(plan.gap)
@@ -688,7 +696,7 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
         const plan = planAnnualHousingFunding(age, sale.cashNeeded, {
           balances: bal, nonRegBook: nonRegBookReal(), annualSavings: 0,
           marginalRate: inputs.accumulationMarginalRate ?? 0.35,
-          taxOnWithdrawal: phase === 'accumulation' ? undefined : purchaseTaxIncrement(inputs, age, 0, canonical, rulesForCalendarYear(rules, baseCalendarYear + yearIdx)),
+          taxOnWithdrawal: phase === 'accumulation' ? undefined : purchaseTaxIncrement(inputs, age, 0, canonical, rulesForCalendarYear(rules, baseCalendarYear + yearIdx), postFire.at(yearIdx).incomeTaxableByPerson),
         })
         if (plan.allocation) {
           recordFunding(`sale:${age}:${field}`, field, plan.allocation)
@@ -825,6 +833,10 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
     const ei = inputs.extraIncome
     const extraIncome =
       ei && age >= Math.max(ei.fromAge, inputs.fireAge) && age <= ei.toAge ? ei.annual : 0
+
+    const pf = postFire.at(yearIdx)
+    const pfTaxable = pf.incomeTaxableByPerson[0] + pf.incomeTaxableByPerson[1]
+    if (detail) detail.postFire = pf.items
 
     // non-registered tax drag: yearly distributions are taxable when paid,
     // then reinvest (raising the ACB so they aren't taxed again at sale)
@@ -1018,12 +1030,12 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
       taxBySource = {
         rrsp: rrspWithdrawalTax, nonReg: dragTax + nonRegWithdrawalTax,
         cpp: cppTax, oas: benefitTax - cppTax - pensionTax,
-        property: rentTax + accumulationSaleTax, extraIncome: 0, pension: pensionTax,
+        property: rentTax + accumulationSaleTax, extraIncome: 0, postFireIncome: 0, pension: pensionTax,
       }
       taxableBySource = {
         rrsp: purchaseRrspWithdrawal, nonReg: dist + purchaseNonRegTaxable,
         cpp, oas: oasGross,
-        property: rent - rentMortgageInterest + saleGainsTaxable, extraIncome: 0, pension,
+        property: rent - rentMortgageInterest + saleGainsTaxable, extraIncome: 0, postFireIncome: 0, pension,
       }
       // Salary is not modeled in accumulation. Preserve the prior known-
       // income approximation for direct-engine callers of invalid plans, but
@@ -1085,7 +1097,7 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
             : Math.min(rules.pack.federal.brackets[bIdx].upTo, rules.pack.provincial.brackets[bIdx].upTo)
         const persons = partner ? 2 : 1
         const committedTaxable =
-          cpp + pension + extraTaxable + rent + extraIncome +
+          cpp + pension + extraTaxable + rent + extraIncome + pfTaxable +
           oasGrossPerPerson.reduce((s, x) => s + x, 0)
         const rrspCap = Math.max(rrifMin, bracketTop * persons - committedTaxable)
         steps = [
@@ -1109,17 +1121,17 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
       // assets. The ordinary annual solver funds living costs, loan payments,
       // and ongoing home costs from the remaining assets and this year's
       // income, while reconciling purchase-withdrawal tax paid at closing.
-      const spendTarget = inputs.retirementSpending + debtPayment + netHoldingCost
+      const spendTarget = inputs.retirementSpending + debtPayment + netHoldingCost + pf.expense
       if (detail) {
         detail.spendingTarget = spendTarget
-        detail.cash = { living: inputs.retirementSpending, debt: debtPayment, housing: netHoldingCost,
+        detail.cash = { postFireExpense: pf.expense, living: inputs.retirementSpending, debt: debtPayment, housing: netHoldingCost,
           payroll: sideIncomeDeductions(extraIncome, inputs.extraIncome?.kind ?? 'employment', inputs.province, age).contributions,
           prepaidPurchaseTax: purchaseTaxPaid }
       }
       const out = solveWithdrawals(
         spendTarget, bal, forcedRrsp, gainFraction, cpp, pension,
         oasGrossPerPerson, agesPerPerson, extraTaxable, dist, rent,
-        extraIncome, nUnder6, n6to17, steps, inputs, purchaseTaxPaid, purchaseRrspWithdrawal,
+        extraIncome, pf.incomeCash, pf.incomeTaxableByPerson, nUnder6, n6to17, steps, inputs, purchaseTaxPaid, purchaseRrspWithdrawal,
         purchaseNonRegTaxable, saleGainsTaxable,
         canonical, canonical ? canonical.baseYear + yearIdx : undefined,
         spousalAttribution, rulesForCalendarYear(rules, baseCalendarYear + yearIdx), hbpDues,
@@ -1174,6 +1186,7 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
         oas: taxShare(oas),
         property: taxShare(propertyTaxable),
         extraIncome: taxShare(sideTaxable),
+        postFireIncome: taxShare(pfTaxable),
         pension: taxShare(pension),
       }
       taxableBySource = {
@@ -1183,6 +1196,7 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
         oas,
         property: propertyTaxable,
         extraIncome: sideTaxable,
+        postFireIncome: pfTaxable,
         pension,
       }
 
@@ -1270,6 +1284,7 @@ export function runProjection(inputs: Inputs, sample?: ReturnSampler, canonical?
       gisCategory: gisBasisOut?.category ?? 'unsupported',
       gisAnnualCutoff: gisBasisOut?.annualCutoff ?? 0,
       allowance: gisBasisOut?.allowance ?? 0,
+      postFireIncome: pf.incomeCash, postFireIncomeTaxable: pfTaxable, postFireExpense: pf.expense,
       extraIncome: phase === 'accumulation' ? 0 : extraIncome,
       pension,
       tax, netCash, shortfall,

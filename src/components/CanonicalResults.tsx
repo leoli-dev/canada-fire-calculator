@@ -28,7 +28,7 @@ export function CanonicalResults({ result, model }: { result: CanonicalDetermini
     {blockedYear !== null && <p data-testid="canonical-blocked-year">{t('canonical.blockedYear', { year: blockedYear })}</p>}
     {!!uncomputed.length && <p data-testid="canonical-uncomputed">{t('canonical.uncomputed', { years: uncomputed.join(', ') })}</p>}
     {result.issues.length > 0 && <div role="alert"><p>{t(result.issues.some(i => i.detail === 'deterministic-spending-reconfirmation-required') ? 'canonical.reconfirm' : 'canonical.stopReason')}</p>
-      <ul>{result.issues.filter(issue => issue.detail !== 'deterministic-spending-reconfirmation-required').map((issue, i) => <li key={i}>{annualSheetText(canonicalStopText(issue), i18n.language)}</li>)}</ul></div>}
+      <ul>{result.issues.filter(issue => issue.detail !== 'deterministic-spending-reconfirmation-required').map((issue, i) => <li key={i}>{issue.detail === 'post-fire-cash-flows-not-wired' ? t('canonical.reason.postFireCashFlows') : annualSheetText(canonicalStopText(issue), i18n.language)}</li>)}</ul></div>}
     {coverage && coverage.rows.length > 0 && <>
       <p>{t('canonical.lastNetWorth', { year: coverage.rows.at(-1)!.year, amount: cad(sumNetWorth(coverage.state) * factor(coverage.rows.at(-1)!.year, true)) })}</p>
       {result.status === 'complete' && coverage.rows.at(-1)?.terminalEstateEstimate?.status === 'estimated' && (() => { const estate = coverage.rows.at(-1)!.terminalEstateEstimate!; return estate.status === 'estimated' ? <p data-testid="canonical-estate">{t('canonical.estate', { amount: cad(estate.netEstate * factor(coverage.rows.at(-1)!.year, true)), scope: t(estate.scope === 'self-estate-only' ? 'canonical.selfEstate' : 'canonical.wholeEstate') })}</p> : null })()}

@@ -1,3 +1,4 @@
+import { hasPostFireCashFlows } from './engine/postFireCashFlows'
 import type { Inputs } from './engine'
 import type { InputsV2 } from './engine/model'
 import { selectDeterministicResult, type CanonicalDeterministicResult } from './deterministicResult'
@@ -37,6 +38,12 @@ export function evaluateCanonicalCandidates(inputs: Inputs, plan: InputsV2 | nul
       !Number.isFinite(candidate.retirementSpending) || candidate.retirementSpending < 0 ||
       candidate.retirementSpending > Number.MAX_SAFE_INTEGER / 100)
       return { ...base, status: 'invalid', reason: 'candidate-invalid' }
+    // Refuse the recorded feature against the original valid plan before a
+    // candidate clock can turn it into a schedule error. Argument checks stay first.
+    if (hasPostFireCashFlows(inputs) || hasPostFireCashFlows(plan.legacyProjection)) {
+      const result = selectDeterministicResult(inputs, plan, evidence)
+      if (result.route === 'canonical') return { ...base, status: result.status === 'invalid' ? 'invalid' : 'unsupported', result }
+    }
     const snapshot = structuredClone(plan)
     const detachedInputs = structuredClone(inputs)
     const owner = snapshot.people.find(person => person.id === self.id)!

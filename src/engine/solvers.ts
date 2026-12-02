@@ -1,3 +1,5 @@
+import { postFireSkipped, rebasePostFireAmounts } from './postFireCashFlows'
+import { assertLegacyInputs } from './modelValidation'
 import { pensionPaid, runProjection } from './projection'
 import { buildDebtStream, releasedMortgagePayment, rollDebtsForward, yearStartSale } from './debts'
 import { inputsCppAnnual, inputsOasAnnual } from './pensionProvenance'
@@ -17,6 +19,7 @@ import {
 export type SolverStatus = 'solved' | 'infeasible' | 'invalid' | 'unsupported' | 'searchLimit'
 
 type SolverEvidence = {
+  postFireSkipped?: { id: string; kind: 'income' | 'expense'; ages: number[] }[]
   assumptions: string[]
   /** Last candidate actually evaluated, in the same units as value. */
   lastVerifiedBound: number | null
@@ -177,6 +180,7 @@ const numericInputIssue = (inputs: Inputs): string | null => {
 const invalidReason = (inputs: Inputs): string | null => {
   const numeric = numericInputIssue(inputs)
   if (numeric) return numeric
+  try { assertLegacyInputs(inputs) } catch { return 'inputShape' }
   const issue = validateInputs(inputs).find((x) => x.severity === 'error' && !x.eventId)
   if (issue) return issue.field
   return null
@@ -209,7 +213,9 @@ function findEarliestFireAgeImpl(inputs: Inputs, canonical?: InputsV2 | null): S
       const capitalReason = capitalTaxReason(projection)
       if (capitalReason)
         return outcome('unsupported', null, assumptions, age, iterations, cashResidual(projection), capitalReason)
-      return outcome('solved', age, assumptions, age, iterations, projection.finalNetWorth)
+      const skipped = postFireSkipped(inputs, age)
+      return { ...outcome('solved', age, assumptions, age, iterations, projection.finalNetWorth),
+        ...(skipped.length ? { postFireSkipped: skipped } : {}) }
     }
   }
   if (unsupportedProjection)
@@ -320,6 +326,7 @@ function requiredFireAssetsImpl(inputs: Inputs, canonical?: InputsV2 | null): So
     checkedProjection({
       ...inputs,
       currentAge: inputs.fireAge,
+      ...rebasePostFireAmounts(inputs, yearsToFire),
       fireAge: inputs.fireAge,
       annualSavings: 0,
       balances: { tfsa: T * prop.tfsa, rrsp: T * prop.rrsp, nonReg: T * prop.nonReg },

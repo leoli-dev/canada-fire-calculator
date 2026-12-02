@@ -62,6 +62,8 @@ const cases = {
 // changes without checking in repeated tax metadata or many decimal strings.
 async function digest(value: unknown): Promise<string> {
   const json = JSON.stringify(value, (_key, item: unknown) => {
+    // Omit only new zero fields so the historical snapshot remains unchanged.
+    if (['postFireIncome', 'postFireIncomeTaxable', 'postFireExpense'].includes(_key) && item === 0) return undefined
     if (item === undefined) return { $undefined: true }
     if (typeof item === 'number' && !Number.isFinite(item)) return { $number: String(item) }
     if (typeof item !== 'object' || item === null || Array.isArray(item)) return item

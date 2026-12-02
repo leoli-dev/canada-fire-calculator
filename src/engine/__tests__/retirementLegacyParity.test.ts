@@ -5,9 +5,10 @@ import { legacyRetirement } from './fixtures/retirementSettlement'
 
 // Measured at the S2 merge base d5168d11c9bfc96141cd1195009604d8b1e27bba.
 function fingerprint(result: ReturnType<typeof runProjection>): string {
+  // PROD-12: omit only the new zero cash-flow fields to preserve the historical baseline.
   // FNV-1a over the serialized result keeps the entire baseline compact.
   let hash = 0xcbf29ce484222325n
-  for (const character of JSON.stringify(result)) {
+  for (const character of JSON.stringify(result, (key, value) => ['postFireIncome', 'postFireIncomeTaxable', 'postFireExpense'].includes(key) && value === 0 ? undefined : value)) {
     hash = BigInt.asUintN(64, (hash ^ BigInt(character.codePointAt(0)!)) * 0x100000001b3n)
   }
   return hash.toString(16).padStart(16, '0')

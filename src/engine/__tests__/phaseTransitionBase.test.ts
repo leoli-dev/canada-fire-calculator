@@ -91,9 +91,10 @@ describe('phase transition reference at 589742895cb351b817caa2feea1475d15e4b3193
   it('keeps legacy projection output for the same working-to-retirement plan', () => {
     const plan = phaseTransitionPlan()
     const result = runProjection(plan.legacyProjection, undefined, plan)
+    // PROD-12: omit only the new zero cash-flow fields to preserve the historical baseline.
     // FNV-1a over the complete result, captured on the pinned base.
     let hash = 0xcbf29ce484222325n
-    for (const character of JSON.stringify(result)) {
+    for (const character of JSON.stringify(result, (key, value) => ['postFireIncome', 'postFireIncomeTaxable', 'postFireExpense'].includes(key) && value === 0 ? undefined : value)) {
       hash = BigInt.asUintN(64, (hash ^ BigInt(character.codePointAt(0)!)) * 0x100000001b3n)
     }
     expect(hash.toString(16).padStart(16, '0')).toMatchInlineSnapshot(`"33d2fb1f6ee304f2"`)

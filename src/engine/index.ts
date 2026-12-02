@@ -120,3 +120,5 @@ export {
   type AssetClass,
   type AssetMix,
 } from './assets'
+
+export * from './postFireCashFlows'

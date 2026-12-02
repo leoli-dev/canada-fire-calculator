@@ -1,3 +1,4 @@
+import { hasPostFireAmounts } from './engine/postFireCashFlows'
 import type { Inputs, ProjectionResult } from './engine'
 import { annualGapLabel, annualTaxLimits, annualTaxLimitationCopy, joinSheetSentences, accountLabels, stageIds, stageLabels, transactionLabels, propertyLabel, joinSheetText, sheetText as text } from './annualSheetLegacyCopy'
 import type { AnnualSheetCell, AnnualSheetExplanation, AnnualSheetModel, AnnualSheetRow, AnnualSheetText } from './annualSheet'
@@ -15,6 +16,14 @@ const limits = text('Household estimate. Salary, working-year living expenses an
 
 /** Consumes the main run only; never invokes a projection or invents person splits. */
 export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, context: { scenarioId: string; revision: string | number; disclosures?: AnnualSheetText[] }): AnnualSheetModel {
+  // Guard direct adapter/export callers too, not only the app button.
+  if (hasPostFireAmounts(inputs) || result.rows.some(row => row.postFireIncome || row.postFireExpense)) return {
+    scenarioId: context.scenarioId, revision: context.revision, title: annualDetailsTitle,
+    scope: text('Annual tables and exports are unavailable for plans with extra cash flows after FIRE until their breakdown is updated. The projection includes these amounts.',
+      'Les tableaux annuels et exports sont indisponibles pour les plans avec des flux après FIRE tant que leur détail n’est pas mis à jour. La projection inclut ces montants.',
+      '逐年明细和导出暂未支持 FIRE 后额外收支的分项展示，暂不提供。投影计算已包含这些金额。'),
+    baseYear: result.rows[0]?.annualDetails?.year ?? 2026, years: [], rows: [], jumps: [],
+  }
   const rows = result.rows
   const years = rows.flatMap(row => row.annualDetails ? [{ year: row.annualDetails.year, realFactor: 1 / row.annualDetails.factor, openingRealFactor: 1 / row.annualDetails.openingFactor }] : [])
   const stageNames = Object.keys(stageLabels)

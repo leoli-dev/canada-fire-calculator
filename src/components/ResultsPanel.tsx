@@ -282,6 +282,13 @@ export function ResultsPanel(props: { inputs: Inputs; result: ProjectionResult; 
             [t('ui.conclusion.assetsAtRetirement'), earliest?.status === 'solved' && earliestAssets !== null ? cad(earliestAssets) : null],
             [t('retirementSpending'), cad(inputs.retirementSpending)],
           ]} />
+          {!!earliest?.postFireSkipped?.length && <Callout variant="warn">
+            {t('postFire.solverSkipped', {
+              count: earliest.postFireSkipped.reduce((sum, item) => sum + item.ages.length, 0),
+              items: earliest.postFireSkipped.map(skipped => (skipped.kind === 'expense' ? inputs.postFireExpenses ?? [] : inputs.postFireIncomes ?? [])
+                .find(item => item.id === skipped.id)?.name ?? skipped.id).join(', '),
+            })}
+          </Callout>}
           {earliest?.status !== 'solved' && earliest?.lastVerifiedBound !== null && earliest?.lastVerifiedBound !== undefined &&
             <p className="hint">{t('solverCheckedAge', { age: earliest.lastVerifiedBound, iterations: earliest.iterations })}</p>}
           {earliest?.status === 'solved' && earliestAssets !== null && (

@@ -6,6 +6,7 @@ import { track, trackOnce } from './analytics'
 import type { InputsV2 } from './engine/model'
 import { completeCanonicalFacts, migratePersistedPlan, refreshCanonicalFromLegacy } from './engine/migration'
 import { assertCanonicalPlan, assertLegacyInputs } from './engine/modelValidation'
+import { postFireCopyDifferences } from './engine/postFireCashFlows'
 import { applyBenefitAnswerMeta, changeAccountPresence, changeIntent, editField, reconcileDirectFields, setBudgetChoice as applyBudgetChoice, writtenBenefitFields, type BudgetChoice, type RewrittenBenefitField } from './forms/planCommands'
 import type { SharedFieldId } from './forms/fieldRegistry'
 import { answersForPartnerCreation } from './forms/partnerAnswerMeta'
@@ -268,12 +269,18 @@ const planStorage: PersistStorage<Store> = {
         if (prior.canonical != null) {
           prior.canonical = completeCanonicalFacts(prior.canonical, currentInputs)
           assertCanonicalPlan(prior.canonical)
+          // Neither persisted copy is authoritative when recorded money differs.
+          // Reject before hydration permits any edit to rewrite the original bytes.
+          if (postFireCopyDifferences(currentInputs, prior.canonical.legacyProjection).length)
+            throw new Error('Conflicting saved post FIRE cash flows')
         }
         if (prior.scenarioACanonical != null) {
           const scenarioInputs = hydrateLegacyInputs(prior.scenarioA)
           assertLegacyInputs(scenarioInputs)
           prior.scenarioACanonical = completeCanonicalFacts(prior.scenarioACanonical, scenarioInputs)
           assertCanonicalPlan(prior.scenarioACanonical)
+          if (postFireCopyDifferences(scenarioInputs, prior.scenarioACanonical.legacyProjection).length)
+            throw new Error('Conflicting saved Scenario A post FIRE cash flows')
         }
       }
       if (parsed.version < 11) {
