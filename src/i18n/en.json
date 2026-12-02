@@ -1949,7 +1949,10 @@
     "priorModeUnavailable": "This saved ledger has no recorded prior estimate mode. Returning to the planning estimate keeps its current budget mode.",
     "returnBudgetTitle": "Budget mode when returning to the planning estimate",
     "returnBudgetHint": "Choose the budget mode to use when you select “Use existing planning estimate”. This changes only that return choice; the current canonical budget, recorded savings answers and spending amounts stay as recorded.",
-    "currentBudgetHint": "These radios select the current budget mode. To change only the mode used after returning to the estimate, use “Budget mode when returning to the planning estimate” in the canonical ledger settings. Changing the current mode also updates that return choice."
+    "currentBudgetHint": "These radios select the current budget mode. To change only the mode used after returning to the estimate, use “Budget mode when returning to the planning estimate” in the canonical ledger settings. Changing the current mode also updates that return choice.",
+    "reason": {
+      "postFireCashFlows": "The canonical ledger does not support extra cash flows after FIRE yet."
+    }
   },
   "planning": {
     "title": "Try retirement ages and living budgets",
@@ -2012,5 +2015,23 @@
       "budget": "Time budget reached. Remaining trials are uncomputed; no overall rate is shown."
     },
     "run": "Run {{count}} canonical trials"
-  }
+  },
+  "valPostFireNameEmpty": "Enter a name.",
+  "valPostFireNameLong": "Use at most 60 characters for the name.",
+  "valPostFireOwnerMissing": "This item belongs to a partner who is no longer in the plan. Change it to you or delete it.",
+  "valPostFireStep": "Every must be a whole number from 1 to 50.",
+  "valPostFireListEmpty": "Add at least one age.",
+  "valPostFireAgeInteger": "Ages must be whole numbers.",
+  "valPostFireBeforeFire": "Age {{age}} is before the owner’s FIRE year at age {{fireAge}}.",
+  "valPostFireAfterHorizon": "Age {{age}} is after the owner’s final plan age of {{maxAge}}.",
+  "valPostFireTooMany": "Use at most 20 items per kind and 60 ages per list.",
+  "valPostFireZero": "This item has a zero amount. Update it when the amount is known.",
+  "valPostFireNoOccurrence": "This item has no occurrence within the plan’s retirement years.",
+  "postFire": {
+    "solverSkipped": "At this FIRE age, {{count}} occurrences of {{items}} fall before FIRE and were left out."
+  },
+  "valPostFireBeforeFire_self": "Age {{age}} is before your age in the FIRE year ({{fireAge}}).",
+  "valPostFireAfterHorizon_self": "Age {{age}} is after your age in the plan’s last year ({{maxAge}}).",
+  "valPostFireBeforeFire_partner": "Age {{age}} is before your partner’s age in the FIRE year ({{fireAge}}).",
+  "valPostFireAfterHorizon_partner": "Age {{age}} is after your partner’s age in the plan’s last year ({{maxAge}})."
 }

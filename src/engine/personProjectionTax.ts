@@ -19,6 +19,7 @@ export interface ProjectionTaxFacts {
   nonRegGainFraction: number
   nonRegDistributions: number
   rent: number
+  postFireOther?: Record<string, number>
   otherWork: number
   /** BE-46: what the side income is. Only employment and self-employment earn the GIS work exemption. */
   otherWorkKind?: SideIncomeKind
@@ -83,6 +84,8 @@ export function personProjectionTax(f: ProjectionTaxFacts): ProjectionTaxResult 
     grossPension += pension
     if (cpp) annualEvents.push({ id: `${item.canonical.id}:cpp:${f.year}`, kind: 'cpp', personId: item.canonical.id, amount: cpp })
     if (pension) annualEvents.push({ id: `${item.canonical.id}:pension:${f.year}`, kind: 'dbPension', personId: item.canonical.id, amount: pension })
+    const postFire = f.postFireOther?.[item.canonical.id] ?? 0
+    if (postFire) annualEvents.push({ id: `${item.canonical.id}:postFire:${f.year}`, kind: 'other', personId: item.canonical.id, amount: postFire })
     if (index === 0 && f.otherWork) annualEvents.push({ id: `${item.canonical.id}:other:${f.year}`,
       kind: f.otherWorkKind === 'other' ? 'other' : f.otherWorkKind === 'selfEmployment' ? 'selfEmployment' : 'employment',
       personId: item.canonical.id, amount: f.otherWork })

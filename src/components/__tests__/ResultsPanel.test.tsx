@@ -3,12 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '../../i18n'
+import i18n, { setLanguage } from '../../i18n'
 import { DEFAULT_INPUTS, useStore } from '../../store'
 import { runProjection } from '../../engine'
 import { ResultsPanel } from '../ResultsPanel'
 
 const solvers = vi.hoisted(() => ({
-  earliest: { status: 'solved', value: 52 },
+  earliest: { status: 'solved', value: 52, postFireSkipped: undefined as { id: string; ages: number[] }[] | undefined },
   number: { status: 'solved', value: 900000, assumptions: [] },
   target: { status: 'supported', assetsAtFire: 650000, reachedAge: 55 as number | null },
 }))
@@ -20,9 +21,23 @@ vi.mock('../../engine', async importOriginal => ({
 }))
 const inputs = { ...DEFAULT_INPUTS, fireTargetAssets: 750000 }
 const result = runProjection(inputs)
-beforeEach(() => { useStore.setState({ canonical: null }); solvers.earliest.status = 'solved'; solvers.number.status = 'solved'; solvers.target.status = 'supported'; solvers.target.reachedAge = 55 })
-afterEach(cleanup)
+beforeEach(() => { useStore.setState({ canonical: null }); solvers.earliest.status = 'solved'; solvers.earliest.postFireSkipped = undefined; solvers.number.status = 'solved'; solvers.target.status = 'supported'; solvers.target.reachedAge = 55 })
+afterEach(async () => { cleanup(); await i18n.changeLanguage('en') })
 const values = () => Array.from(document.querySelectorAll('.conclusion-metrics dd')).map(node => node.textContent)
+
+it.each([['en', 'fall before FIRE'], ['fr', 'tombent avant FIRE'], ['zh', '落在 FIRE 之前']])('shows the localized solver skip notice in %s', async (language, phrase) => {
+  await setLanguage(language)
+  solvers.earliest.postFireSkipped = [{ id: 'pfi_contract', ages: [55, 56, 57] }]
+  const item = { id: 'pfi_contract', name: 'Contract', owner: 'self' as const, annualAmount: 100,
+    indexedToInflation: false, taxable: true, schedule: { mode: 'list' as const, ages: [55, 56, 57] } }
+  render(<ResultsPanel inputs={{ ...inputs, postFireIncomes: [item] }} result={result} />)
+  await userEvent.click(screen.getAllByRole('tab')[1])
+  const notice = screen.getByText(content => content.includes(phrase))
+  expect(notice.closest('.ui-callout-warn')).not.toBeNull()
+  expect(notice.textContent).toContain('Contract')
+  expect(notice.textContent).toContain('3')
+  expect(notice.textContent).not.toMatch(/[—–]/)
+})
 
 it('keeps the verdict, three existing last-branch values and all closing-tax copy in a disclosure', async () => {
   render(<ResultsPanel inputs={inputs} result={{ ...result, terminalTaxStatus: 'unsupported' }} />)

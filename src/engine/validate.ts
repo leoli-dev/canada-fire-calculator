@@ -1,3 +1,4 @@
+import { validatePostFireCashFlows } from './postFireCashFlows'
 import { fundingGapMessageKey } from '../fundingGapMessages'
 import type { Inputs, Mortgage } from './types'
 import { CPP_MAX_AT_65, OAS_FULL_AT_65 } from './benefits'
@@ -26,7 +27,7 @@ const AGE_MAX = 105
  * block computation — they flag results the user shouldn't trust.
  */
 export function validateInputs(inputs: Inputs, options: { canonical?: boolean } = {}): ValidationIssue[] {
-  const issues: ValidationIssue[] = []
+  const issues: ValidationIssue[] = validatePostFireCashFlows(inputs)
   const err = (field: string, key: string, params?: ValidationIssue['params']) =>
     issues.push({ field, severity: 'error', key, params })
   const warn = (field: string, key: string, params?: ValidationIssue['params']) =>

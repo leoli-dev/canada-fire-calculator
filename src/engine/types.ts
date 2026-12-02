@@ -104,6 +104,26 @@ export interface ExtraIncome {
   toAge: number
 }
 
+/** Occurrence ages on the owner’s clock. */
+export type PostFireSchedule =
+  | { mode: 'range'; fromAge: number; toAge: number; everyYears: number }
+  | { mode: 'list'; ages: number[] }
+interface PostFireCashFlowBase {
+  id: string
+  name: string
+  owner: 'self' | 'partner'
+  /** Contract nominal CAD per occurrence, unless income is indexed. */
+  annualAmount: number
+  schedule: PostFireSchedule
+}
+export interface PostFireIncome extends PostFireCashFlowBase {
+  /** Indexed income is entered in base year real CAD. Default false. */
+  indexedToInflation: boolean
+  /** Ordinary other income of this owner, without payroll. Default true. */
+  taxable: boolean
+}
+export type PostFireExpense = PostFireCashFlowBase
+
 /**
  * Employer DB pension (v1): a lifetime annuity from startAge, plus an
  * optional bridge benefit that ends at 65. Amounts are today's dollars,
@@ -358,6 +378,10 @@ export interface Inputs {
   partner?: Partner | null
   /** expected post-FIRE side income (Barista FIRE) */
   extraIncome?: ExtraIncome | null
+  /** Optional post FIRE income items; absence equals an empty list. */
+  postFireIncomes?: PostFireIncome[]
+  /** Optional extra costs on top of retirementSpending. */
+  postFireExpenses?: PostFireExpense[]
   /** annual return standard deviation per account, used by Monte Carlo */
   volatilities?: Record<AccountType, number>
   principalResidence?: PrincipalResidence | null
@@ -381,6 +405,7 @@ export interface Inputs {
  * `rrspTax` is already attributed elsewhere in this engine.
  */
 export interface TaxBySource {
+  postFireIncome: number
   rrsp: number
   nonReg: number
   cpp: number
@@ -403,6 +428,7 @@ export interface AnnualTaxLimitation {
   field?: string
 }
 export interface LegacyAnnualDetails {
+  postFire: import('./postFireCashFlows').PostFireYear['items']
   taxLimitations: AnnualTaxLimitation[]
   year: number
   factor: number
@@ -420,13 +446,17 @@ export interface LegacyAnnualDetails {
   debtSchedule: { id: string; opening: number; borrowing: number; saleDischarge: number; payment: number; interest: number; closing: number }[]
   retainedDebt: { sale: number; mortgage: number }
   funding: { eventId: string; field: string; allocation: import('./funding').PurchaseAllocation }[]
-  cash: { living: number; debt: number; housing: number; payroll: number; prepaidPurchaseTax: number } | null
+  cash: { postFireExpense: number; living: number; debt: number; housing: number; payroll: number; prepaidPurchaseTax: number } | null
   hbp: { due: number; repaid: number; unpaidTax: number }
   workingSavings: number | null
   taxRules: import('./tax').TaxRuleProvenance
 }
 
 export interface YearRow {
+  /** Post FIRE cash income and extra expenses, all in base year real CAD. */
+  postFireIncome: number
+  postFireIncomeTaxable: number
+  postFireExpense: number
   /** Opt-in observer output; omitted for all existing callers and simulations. */
   annualDetails?: LegacyAnnualDetails
   age: number

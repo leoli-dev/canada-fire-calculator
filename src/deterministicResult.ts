@@ -24,6 +24,8 @@ export function selectDeterministicResult(inputs: Inputs, plan: InputsV2 | null,
   const base = { route: 'canonical' as const, requestedStartYear: plan.baseYear, requestedYears }
   const validationIssues = validateInputs(inputs, { canonical: true }).filter(issue => issue.severity === 'error')
   if (validationIssues.length) return { ...base, status: 'invalid', coverage: null, issues: [], validationIssues }
+  if (inputs.postFireIncomes?.length || inputs.postFireExpenses?.length) return { ...base, status: 'blocked', coverage: null,
+    issues: [{ code: 'unsupported', detail: 'post-fire-cash-flows-not-wired' }] }
   if (plan.deterministicProjection.invalidated || !requestedYears) return { ...base, status: 'invalid', coverage: null,
     issues: [{ code: 'invalid', detail: plan.deterministicProjection.invalidated ? 'deterministic-spending-reconfirmation-required' : 'projection-horizon-invalid' }] }
   const snapshot = canonicalProjectionSnapshot(plan, evidence)

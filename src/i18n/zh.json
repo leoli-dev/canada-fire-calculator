@@ -1958,7 +1958,10 @@
     "priorModeUnavailable": "此已保存账本没有先前估算模式的记录。返回规划估算时会保留当前预算模式。",
     "returnBudgetTitle": "返回规划估算时的预算模式",
     "returnBudgetHint": "请选择点击“使用现有规划估算”后采用的预算模式。此操作只改变返回模式；当前标准账本预算、已记录的储蓄口径答案及支出金额保持原记录。",
-    "currentBudgetHint": "这些单选项用于选择当前预算模式。如只需修改返回估算后的模式，请使用标准账本设置中的“返回规划估算时的预算模式”。修改当前模式也会更新返回模式。"
+    "currentBudgetHint": "这些单选项用于选择当前预算模式。如只需修改返回估算后的模式，请使用标准账本设置中的“返回规划估算时的预算模式”。修改当前模式也会更新返回模式。",
+    "reason": {
+      "postFireCashFlows": "规范账本暂不支持 FIRE 后额外收支。"
+    }
   },
   "planning": {
     "title": "试算退休年龄与生活预算",
@@ -2021,5 +2024,23 @@
       "budget": "已达时间预算。其余试验未计算，不显示整体比例。"
     },
     "run": "运行 {{count}} 次标准试验"
-  }
+  },
+  "valPostFireNameEmpty": "请填写名称。",
+  "valPostFireNameLong": "名称最多 60 个字符。",
+  "valPostFireOwnerMissing": "这一条属于伴侣，但计划里已经没有伴侣。请改成本人或删除。",
+  "valPostFireStep": "每隔须是 1 至 50 的整数。",
+  "valPostFireListEmpty": "至少填一个年龄。",
+  "valPostFireAgeInteger": "年龄须是整数。",
+  "valPostFireBeforeFire": "{{age}} 岁早于归属人在 FIRE 那年的 {{fireAge}} 岁。",
+  "valPostFireAfterHorizon": "{{age}} 岁晚于归属人在计划最后一年的 {{maxAge}} 岁。",
+  "valPostFireTooMany": "每类最多 20 条，每个列表最多 60 个年龄。",
+  "valPostFireZero": "这一条金额为零，确认金额后请更新。",
+  "valPostFireNoOccurrence": "这一条在计划退休年份内没有发生。",
+  "postFire": {
+    "solverSkipped": "在这个 FIRE 年龄下，{{items}} 有 {{count}} 次落在 FIRE 之前，计算时没有计入。"
+  },
+  "valPostFireBeforeFire_self": "{{age}} 岁早于 FIRE 那年（本人 {{fireAge}} 岁）。FIRE 后额外收支只能从 FIRE 那年开始。",
+  "valPostFireAfterHorizon_self": "{{age}} 岁晚于计划的最后一年（本人 {{maxAge}} 岁）。",
+  "valPostFireBeforeFire_partner": "{{age}} 岁早于 FIRE 那年（伴侣 {{fireAge}} 岁）。FIRE 后额外收支只能从 FIRE 那年开始。",
+  "valPostFireAfterHorizon_partner": "{{age}} 岁晚于计划的最后一年（伴侣 {{maxAge}} 岁）。"
 }

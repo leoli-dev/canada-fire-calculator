@@ -109,6 +109,28 @@ export function assertLegacyInputs(value: unknown): asserts value is Inputs {
     requireShape(object(input.extraIncome), 'legacy.extraIncome')
     for (const key of ['annual', 'fromAge', 'toAge'] as const) amount(input.extraIncome[key], `extraIncome.${key}`)
   }
+  for (const field of ['postFireIncomes', 'postFireExpenses'] as const) {
+    const items = input[field]
+    if (items === undefined) continue
+    requireShape(Array.isArray(items), `legacy.${field}`)
+    const ids = new Set<string>()
+    for (const [index, item] of items.entries()) {
+      const path = `legacy.${field}.${index}`
+      requireShape(object(item) && text(item.id) && !ids.has(item.id), `${path}.id`)
+      ids.add(item.id)
+      requireShape(typeof item.name === 'string' && ['self', 'partner'].includes(item.owner), `${path}.name/owner`)
+      requireShape(finite(item.annualAmount), `${path}.annualAmount`)
+      requireShape(object(item.schedule), `${path}.schedule`)
+      const schedule = item.schedule
+      requireShape(schedule.mode === 'range' || schedule.mode === 'list', `${path}.schedule.mode`)
+      if (schedule.mode === 'range') {
+        for (const key of ['fromAge', 'toAge', 'everyYears'] as const) requireShape(finite(schedule[key]), `${path}.schedule.${key}`)
+      } else requireShape(Array.isArray(schedule.ages) && schedule.ages.every(finite), `${path}.schedule.ages`)
+      if (field === 'postFireIncomes') {
+        requireShape(typeof item.indexedToInflation === 'boolean' && typeof item.taxable === 'boolean', `${path}.incomeFlags`)
+      }
+    }
+  }
   if (input.principalResidence != null) {
     requireShape(object(input.principalResidence), 'legacy.principalResidence')
     const p = input.principalResidence

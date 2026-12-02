@@ -214,7 +214,9 @@ const stopCopy: Record<AnnualStopCause, AnnualSheetText> = {
   unsupported: copy.unsupported,
 }
 
-export const canonicalStopText = (issue: AnnualIssue): AnnualSheetText => stopCopy[annualStopCause(issue)]
+export const canonicalStopText = (issue: AnnualIssue): AnnualSheetText => issue.detail === 'post-fire-cash-flows-not-wired'
+  ? text('The canonical ledger does not support extra cash flows after FIRE yet.', 'Le registre canonique ne prend pas encore en charge les flux après FIRE.', '规范账本暂不支持 FIRE 后额外收支。')
+  : stopCopy[annualStopCause(issue)]
 
 /** Pure selector: consumes one canonical settled chain. No provider calls or legacy splicing.
  * Callers must pass the unmodified successful value of projectAnnualCoverage; a failed
