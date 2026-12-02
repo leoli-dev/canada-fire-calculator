@@ -261,7 +261,7 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
         formula = parts(timeline.filter(value => value.kind === kind && (id !== 'postFireIncomeTaxable' || inputs.postFireIncomes?.find(item => item.id === value.item.id)?.taxable))
           .map(value => [`postFire${kind === 'income' ? 'Income' : 'Expense'}.${value.item.id}`, 'add']))
         explanations[id] = id === 'postFireIncomeTaxable'
-          ? text('Taxable extra income is assigned to its recorded owner as other income, affecting OAS recovery, GIS without an employment exemption, and CCB. Partner-age schedules use the partner clock; calendar columns use the primary clock.', 'Le revenu imposable est attribué à son propriétaire comme autre revenu : récupération SV, SRG sans exemption de travail et ACE. Les échéanciers du conjoint suivent son âge; les colonnes suivent le titulaire.', '计税额外收入计入归属人的其他收入；影响 OAS 回收、GIS（无工作豁免）和 CCB。伴侣年龄计划使用伴侣时钟；日历列使用本人时钟。')
+          ? text('Taxable extra income is assigned to its recorded owner as other income, which may affect OAS recovery, GIS without an employment exemption, and CCB. Partner-age schedules use the partner clock. Calendar columns use the primary clock.', 'Le revenu imposable est attribué à son propriétaire comme autre revenu, pouvant affecter la récupération de la SV, le SRG sans exemption de travail et l’ACE. Les échéanciers du conjoint suivent son âge. Les colonnes suivent le titulaire.', '计税额外收入计入归属人的其他收入。可能影响 OAS 回收、GIS（无工作豁免）和 CCB。伴侣年龄计划使用伴侣时钟。日历列使用本人时钟。')
           : id === 'postFireExpenseTarget' ? text('Added to the year’s total spending target. If accounts cannot fund it, the unpaid amount is included in the spending shortfall.', 'Ajoutée à l’objectif annuel total. Si les comptes sont insuffisants, le montant impayé entre dans le déficit de dépenses.', '加入当年总支出目标；若账户不足，缺口计入支出缺口。')
           : text('Extra income received during the year adds to after-tax cash before its modeled income tax.', 'Les revenus reçus dans l’année ajoutent à la trésorerie avant leur impôt modélisé.', '年内额外收入加入税后可用现金，相关所得税由模型计入。')
       }
@@ -282,8 +282,8 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
           : text('No scheduled occurrence this year; amount is zero.', 'Aucun versement prévu cette année; montant nul.', '本年无计划收付；金额为零。'),
           joinSheetText(owner, text(`Age ${ownerAge}; primary age ${row.age}. During the year.`, `Âge ${ownerAge}; titulaire ${row.age} ans. Dans l’année.`, `${ownerAge} 岁；本人年龄 ${row.age} 岁。年内。`)),
           kind === 'expense' ? text('Added to the total spending target; insufficient funding is included in the spending shortfall.', 'Ajoutée à l’objectif total; financement insuffisant inclus dans le déficit de dépenses.', '加入当年总支出目标；若账户不足，缺口计入支出缺口。')
-          : income?.taxable ? joinSheetText(owner, text('Other taxable income; affects OAS recovery, GIS (no employment exemption) and CCB.', 'Autre revenu imposable; affecte SV, SRG (sans exemption de travail) et ACE.', '计入其他收入；影响 OAS 回收、GIS（无工作豁免）和 CCB。'))
-          : text('Not included in taxable income; does not affect OAS recovery, GIS or CCB.', 'Exclu du revenu imposable; sans effet sur SV, SRG ou ACE.', '不计入应税收入；不影响 OAS 回收、GIS 和 CCB。'))
+          : income?.taxable ? joinSheetText(owner, text('Other taxable income. May affect OAS recovery, GIS (no employment exemption) and CCB.', 'Autre revenu imposable. Peut affecter la récupération de la SV, le SRG (sans exemption de travail) et l’ACE.', '计入其他收入。可能影响 OAS 回收、GIS（无工作豁免）和 CCB。'))
+          : text('Excluded from taxable income and OAS recovery, GIS and CCB income tests. Different taxable withdrawals may indirectly change modeled benefit eligibility or recovery.', 'Exclu du revenu imposable et des tests de revenu pour la récupération de la SV, le SRG et l’ACE. Des retraits imposables différents peuvent modifier indirectement l’admissibilité ou la récupération dans le modèle.', '不计入应税收入及 OAS 回收、GIS 和 CCB 的收入审查。应税提款变化可能间接影响模型中的福利资格或回收额。'))
       }
       // Item IDs are imported opaque values. Do not send them through the
       // legacy row/event syntax below (funding IDs, tax suffixes or stages).
@@ -292,7 +292,7 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
         sources: [{ label: selected.label, id, granularity: 'year' }],
         projectionYear: d.year,
         limitations: [],
-        forwardAssumption: text('Deterministic main result. Future tax and benefit assumptions follow the cited rule pack; no second projection.','Résultat déterministe principal. Hypothèses fiscales et prestations futures selon les règles citées; aucune seconde projection.','确定性主结果。未来税及福利假设遵循所引规则；未进行第二次投影。'),
+        forwardAssumption: text('Shows the amount recorded by the main projection for this calendar year.', 'Affiche le montant enregistré par la projection principale pour cette année civile.', '显示主投影为该日历年记录的金额。'),
       }
       if (id === 'debtOpeningTranslation') formula = parts([['debtContractOpening','add'],['debtOpening','subtract']])
       if (id === 'debtContractOpening') formula = parts([['debtOpening','add'],['debtOpeningTranslation','add']])

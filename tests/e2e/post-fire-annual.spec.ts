@@ -26,6 +26,53 @@ async function seed(page: Page, language = 'en', cents = false) {
   await showProfessionalResults(page)
 }
 
+for (const locale of [
+  {language:'en', exclusion:'Excluded from taxable income and OAS recovery, GIS and CCB income tests. Different taxable withdrawals may indirectly change modeled benefit eligibility or recovery.', assumption:'Shows the amount recorded by the main projection for this calendar year.', amount:'10,000.00'},
+  {language:'fr', exclusion:'Exclu du revenu imposable et des tests de revenu pour la récupération de la SV, le SRG et l’ACE. Des retraits imposables différents peuvent modifier indirectement l’admissibilité ou la récupération dans le modèle.', assumption:'Affiche le montant enregistré par la projection principale pour cette année civile.', amount:'10 000,00'},
+  {language:'zh', exclusion:'不计入应税收入及 OAS 回收、GIS 和 CCB 的收入审查。应税提款变化可能间接影响模型中的福利资格或回收额。', assumption:'显示主投影为该日历年记录的金额。', amount:'10,000.00'},
+]) test(`tax-free item explains indirect benefit effects from the genuine projection in ${locale.language}`, async ({page},info) => {
+  await page.goto('/')
+  const proof = await page.evaluate(async language => {
+    localStorage.clear()
+    const {DEFAULT_INPUTS,useStore} = await import('/src/store.ts')
+    const {setLanguage} = await import('/src/i18n/index.ts')
+    const {assertLegacyInputs} = await import('/src/engine/modelValidation.ts')
+    const {validateInputs} = await import('/src/engine/validate.ts')
+    const {runProjection} = await import('/src/engine/index.ts')
+    const base = {...DEFAULT_INPUTS,currentAge:70,fireAge:70,lifeExpectancy:71,annualSavings:0,
+      retirementSpending:35000,savingsSplit:{tfsa:1,rrsp:0,nonReg:0},balances:{tfsa:0,rrsp:500000,nonReg:0},
+      nonRegBook:0,strategy:'rrspFirst' as const,cppAnnualAt65:0,oasAnnualAt65:8900,
+      partner:null,fhsa:null,lockedRetirement:null,postFireIncomes:[],postFireExpenses:[]}
+    const inputs = {...base,postFireIncomes:[{id:'tax-free',name:'Tax-free contract',owner:'self' as const,annualAmount:10000,
+      taxable:false,indexedToInflation:false,schedule:{mode:'list' as const,ages:[70]}}]}
+    for (const plan of [base,inputs]) {
+      assertLegacyInputs(plan)
+      const errors = validateInputs(plan).filter(issue => issue.severity === 'error')
+      if (errors.length) throw Error(JSON.stringify(errors))
+    }
+    const control = runProjection(base,undefined,undefined,{captureAnnualDetails:true}).rows[0]
+    const item = runProjection(inputs,undefined,undefined,{captureAnnualDetails:true}).rows[0]
+    await setLanguage(language)
+    useStore.getState().set(inputs)
+    useStore.setState({entryMode:'professional',displayMode:'nominal'})
+    return {control,item}
+  },locale.language)
+  expect(proof.control.withdrawals.rrsp).toBeCloseTo(28726,2)
+  expect(proof.control.gis).toBe(0)
+  expect(proof.item.withdrawals.rrsp).toBeCloseTo(7684.80,2)
+  expect(proof.item.gis).toBeCloseTo(8415.20,2)
+  expect(proof.item.postFireIncomeTaxable).toBe(0)
+  expect(proof.item.netCash).toBeCloseTo(35000,2)
+  await showProfessionalResults(page)
+  const timeline = page.locator('.post-fire-timeline-row.income').getByRole('button')
+  await (await prepareProfessionalTarget(timeline)).click()
+  const detail = page.locator('.annual-sheet-detail:visible')
+  await expect(detail.getByRole('heading')).toContainText(locale.amount)
+  await expect(detail).toContainText(locale.exclusion)
+  await expect(detail).toContainText(locale.assumption)
+  await page.screenshot({path:info.outputPath(`tax-free-benefit-${locale.language}.png`),animations:'disabled'})
+})
+
 test('31: collapsed details, recorded nominal amount, occurrence explanation and first expense jump', async ({ page }, info) => {
   await seed(page)
   const opener = page.locator('#results-overview').getByRole('button', { name: 'Annual financial details' })

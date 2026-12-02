@@ -24,6 +24,38 @@ function setup(plan = inputs) {
   return { result, model, row, at, explanation }
 }
 describe('PROD-12 E recorded annual cash flows', () => {
+  it('explains direct tax-free exclusions while real taxable withdrawals change GIS indirectly', () => {
+    const base: Inputs = { ...DEFAULT_INPUTS, currentAge:70, fireAge:70, lifeExpectancy:71, annualSavings:0,
+      retirementSpending:35000, savingsSplit:{tfsa:1,rrsp:0,nonReg:0}, balances:{tfsa:0,rrsp:500000,nonReg:0},
+      nonRegBook:0, strategy:'rrspFirst', cppAnnualAt65:0, oasAnnualAt65:8900,
+      partner:null, fhsa:null, lockedRetirement:null, postFireIncomes:[], postFireExpenses:[] }
+    const plan: Inputs = { ...base, postFireIncomes:[{...income,id:'tax-free',annualAmount:10000,schedule:{mode:'list',ages:[70]}}] }
+    for (const inputs of [base,plan]) {
+      assertLegacyInputs(inputs)
+      expect(validateInputs(inputs).filter(issue => issue.severity === 'error')).toEqual([])
+    }
+    const control = setup(base).result.rows[0]
+    const { result, explanation } = setup(plan)
+    const recorded = result.rows[0]
+    expect(control.withdrawals.rrsp).toBeCloseTo(28726, 2)
+    expect(control.gis).toBe(0)
+    expect(recorded.withdrawals.rrsp).toBeCloseTo(7684.80, 2)
+    expect(recorded.gis).toBeCloseTo(8415.20, 2)
+    expect(recorded.postFireIncome).toBe(10000)
+    for (const row of [control,recorded]) {
+      expect(row.postFireIncomeTaxable).toBe(0)
+      expect(row.netCash).toBeCloseTo(35000, 2)
+    }
+    const detail = explanation('postFireIncome.tax-free',70)
+    const translated = {
+      en:'Excluded from taxable income and OAS recovery, GIS and CCB income tests. Different taxable withdrawals may indirectly change modeled benefit eligibility or recovery.',
+      fr:'Exclu du revenu imposable et des tests de revenu pour la récupération de la SV, le SRG et l’ACE. Des retraits imposables différents peuvent modifier indirectement l’admissibilité ou la récupération dans le modèle.',
+      zh:'不计入应税收入及 OAS 回收、GIS 和 CCB 的收入审查。应税提款变化可能间接影响模型中的福利资格或回收额。',
+    }
+    for (const [language, sentence] of Object.entries(translated)) {
+      expect(annualSheetText(detail.summary!,language)).toContain(sentence)
+    }
+  })
   it.each(['purchase:60.withdrawalTax', 'valid legacy.change.property-sale', 'tfsa.inflation', 'sale.purchase:60.opening', 'purchaseFunding.withdrawalTax'])('keeps imported item ID %s opaque in explanations beside a funded purchase', id => {
     const plan: Inputs = { ...inputs, partner:null, fhsa:null, lockedRetirement:null,
       principalResidence: { mode:'planned', buyAtAge:60, price:200000, downPayment:200000,
@@ -85,6 +117,22 @@ describe('PROD-12 E recorded annual cash flows', () => {
     expect(annualSheetText(explanation('postFireIncome.legacy.shared',60).summary!,'en')).toContain('Occurrence 1 of 6')
     expect(annualSheetText(explanation('postFireIncome.legacy.shared',61).summary!,'en')).toContain('No scheduled occurrence')
     expect(annualSheetText(explanation('postFireExpense.legacy.shared',60).summary!,'en')).toContain('spending shortfall')
+    const copy = {
+      en:{ assumption:'Shows the amount recorded by the main projection for this calendar year.', taxable:'May affect', expense:'insufficient funding' },
+      fr:{ assumption:'Affiche le montant enregistré par la projection principale pour cette année civile.', taxable:'Peut affecter', expense:'financement insuffisant' },
+      zh:{ assumption:'显示主投影为该日历年记录的金额。', taxable:'可能影响', expense:'若账户不足' },
+    }
+    for (const [language, expected] of Object.entries(copy)) {
+      expect(annualSheetText(explanation('postFireIncome.rent',60).summary!,language)).toContain(expected.taxable)
+      expect(annualSheetText(explanation('postFireExpense.legacy.shared',60).summary!,language)).toContain(expected.expense)
+      for (const id of ['postFireIncome.legacy.shared','postFireIncome.rent','postFireExpense.legacy.shared']) {
+        const detail = explanation(id,60)
+        expect(annualSheetText(detail.forwardAssumption!,language)).toBe(expected.assumption)
+        expect(detail.rulePackage).toBeUndefined()
+        expect(detail.taxYear).toBeUndefined()
+        expect(detail.sources).toHaveLength(1)
+      }
+    }
   })
   it('uses captured nominal and real facts even when multiplying real by factor would round differently', () => {
     const result = runProjection(inputs, undefined, undefined, { captureAnnualDetails: true })
