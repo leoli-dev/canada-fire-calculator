@@ -2,9 +2,25 @@ import type { Inputs, PostFireExpense, PostFireIncome, PostFireSchedule } from '
 import type { ValidationIssue } from './validate'
 import { nominalFactor } from './capitalGains'
 
-export const POST_FIRE_LIMITS = { items: 20, ages: 60, everyYears: 50, name: 60 } as const
+export const POST_FIRE_LIMITS = { items: 20, ages: 60, everyYears: 50, name: 60, amount: 1e12 } as const
 export const POST_FIRE_DEFAULTS = { annualAmount: 0, owner: 'self', indexedToInflation: false, taxable: true } as const
 type Item = PostFireIncome | PostFireExpense
+
+export const hasPostFireCashFlows = (inputs?: Inputs | null): boolean =>
+  !!(inputs?.postFireIncomes?.length || inputs?.postFireExpenses?.length)
+
+export const hasPostFireAmounts = (inputs?: Inputs | null): boolean =>
+  [...(inputs?.postFireIncomes ?? []), ...(inputs?.postFireExpenses ?? [])].some(item => item.annualAmount > 0)
+
+function newId(kind: 'pfi' | 'pfe', inputs: Inputs): string {
+  const existing = new Set([...(inputs.postFireIncomes ?? []), ...(inputs.postFireExpenses ?? [])].map(item => item.id))
+  let id: string
+  do {
+    const bytes = crypto.getRandomValues(new Uint8Array(8))
+    id = `${kind}_${Array.from(bytes, byte => (byte % 36).toString(36)).join('')}`
+  } while (existing.has(id))
+  return id
+}
 
 export function defaultPostFireSchedule(inputs: Inputs, owner: Item['owner'] = 'self'): PostFireSchedule {
   const offset = owner === 'partner' && inputs.partner ? inputs.partner.currentAge - inputs.currentAge : 0
@@ -14,11 +30,11 @@ export function defaultPostFireSchedule(inputs: Inputs, owner: Item['owner'] = '
 
 /** The caller supplies the localized name, keeping the engine independent of i18n. */
 export function createPostFireIncome(inputs: Inputs, name: string): PostFireIncome {
-  return { ...POST_FIRE_DEFAULTS, id: `pfi_${crypto.randomUUID().replaceAll('-', '').slice(0, 8)}`, name,
+  return { ...POST_FIRE_DEFAULTS, id: newId('pfi', inputs), name,
     schedule: defaultPostFireSchedule(inputs) }
 }
 export function createPostFireExpense(inputs: Inputs, name: string): PostFireExpense {
-  return { id: `pfe_${crypto.randomUUID().replaceAll('-', '').slice(0, 8)}`, name,
+  return { id: newId('pfe', inputs), name,
     owner: POST_FIRE_DEFAULTS.owner, annualAmount: POST_FIRE_DEFAULTS.annualAmount, schedule: defaultPostFireSchedule(inputs) }
 }
 
@@ -38,7 +54,7 @@ export function occurrenceIndices(item: Item, inputs: Inputs): { indices: number
   const currentAge = item.owner === 'partner' ? inputs.partner?.currentAge : inputs.currentAge
   for (const age of scheduledAges(item.schedule)) {
     const t = age - (currentAge ?? NaN)
-    if (Number.isInteger(t) && t >= inputs.fireAge - inputs.currentAge && t <= inputs.lifeExpectancy - inputs.currentAge) indices.push(t)
+    if (Number.isInteger(t) && t >= inputs.fireAge - inputs.currentAge && t <= Math.min(120, inputs.lifeExpectancy - inputs.currentAge)) indices.push(t)
     else outOfWindow.push(age)
   }
   return { indices, outOfWindow }
@@ -96,17 +112,20 @@ export function rebasePostFireAmounts(inputs: Inputs, years: number): Pick<Input
   }
 }
 
-export function postFireSkipped(inputs: Inputs, fireAge: number): { id: string; ages: number[] }[] {
-  return [...(inputs.postFireIncomes ?? []), ...(inputs.postFireExpenses ?? [])].flatMap(item => {
+export function postFireSkipped(inputs: Inputs, fireAge: number): { id: string; kind: 'income' | 'expense'; ages: number[] }[] {
+  return ([['income', inputs.postFireIncomes], ['expense', inputs.postFireExpenses]] as const).flatMap(([kind, items]) => (items ?? []).flatMap(item => {
     const current = item.owner === 'self' ? inputs.currentAge : inputs.partner?.currentAge
     const ages = scheduledAges(item.schedule).filter(age => current !== undefined && age - current < fireAge - inputs.currentAge)
-    return ages.length ? [{ id: item.id, ages }] : []
-  })
+    return ages.length ? [{ id: item.id, kind, ages }] : []
+  }))
 }
 
 export function validatePostFireCashFlows(inputs: Inputs): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const add = (field: string, key: string, severity: ValidationIssue['severity'] = 'error', params?: ValidationIssue['params']) => issues.push({ field, key, severity, ...(params ? { params } : {}) })
+  if (hasPostFireCashFlows(inputs) && !Number.isInteger(inputs.currentAge)) add('currentAge', 'valPostFireClock')
+  if ([...(inputs.postFireIncomes ?? []), ...(inputs.postFireExpenses ?? [])].some(item => item.owner === 'partner') &&
+      inputs.partner && !Number.isInteger(inputs.partner.currentAge)) add('partner.currentAge', 'valPostFireClock')
   for (const field of ['postFireIncomes', 'postFireExpenses'] as const) {
     const items = inputs[field] ?? []
     if (items.length > POST_FIRE_LIMITS.items) add(field, 'valPostFireTooMany')
@@ -115,6 +134,7 @@ export function validatePostFireCashFlows(inputs: Inputs): ValidationIssue[] {
       if (!item.name.trim()) add(`${path}.name`, 'valPostFireNameEmpty')
       if (item.name.trim().length > POST_FIRE_LIMITS.name) add(`${path}.name`, 'valPostFireNameLong')
       if (!Number.isFinite(item.annualAmount) || item.annualAmount < 0) add(`${path}.annualAmount`, 'valNegative')
+      if (item.annualAmount > POST_FIRE_LIMITS.amount) add(`${path}.annualAmount`, 'valPostFireAmountMax', 'error', { max: POST_FIRE_LIMITS.amount })
       if (item.annualAmount === 0) add(`${path}.annualAmount`, 'valPostFireZero', 'warning')
       if (item.owner === 'partner' && !inputs.partner) add(`${path}.owner`, 'valPostFireOwnerMissing')
       const schedule = item.schedule
@@ -144,6 +164,36 @@ export function validatePostFireCashFlows(inputs: Inputs): ValidationIssue[] {
         { age: after, maxAge: inputs.lifeExpectancy + offset, context: item.owner })
       if (!occurrenceIndices(item, inputs).indices.length) add(`${path}.schedule`, 'valPostFireNoOccurrence', 'warning')
     })
+  }
+  if (hasPostFireCashFlows(inputs) && !issues.some(issue => issue.severity === 'error')) {
+    const prepared = preparePostFire(inputs, { captureItems: false })
+    for (let t = 0; t <= Math.min(120, inputs.lifeExpectancy - inputs.currentAge); t++) {
+      const year = prepared.at(t)
+      if ([year.incomeCash, year.expense, ...year.incomeTaxableByPerson].some(amount =>
+        !Number.isFinite(amount) || amount < 0 || amount > Number.MAX_SAFE_INTEGER / 100)) {
+        add(year.expense > Number.MAX_SAFE_INTEGER / 100 ? 'postFireExpenses' : 'postFireIncomes', 'valPostFireAnnualLimit')
+        break
+      }
+    }
+  }
+  return issues
+}
+
+/** Compare supported semantics, independent of JSON key order and ignored metadata. */
+function cashFlowFingerprint(items: Item[], income: boolean): string {
+  return JSON.stringify(items.map(item => [item.id, item.name.trim(), item.owner, item.annualAmount,
+    scheduledAges(item.schedule), ...(income ? [(item as PostFireIncome).indexedToInflation, (item as PostFireIncome).taxable] : [])])
+    .sort((a, b) => String(a[0]).localeCompare(String(b[0]))))
+}
+
+/** Guard both saved legacy copies before exposing a legacy estimate. */
+export function validatePostFirePlan(inputs: Inputs, saved?: Inputs): ValidationIssue[] {
+  const issues = validatePostFireCashFlows(inputs)
+  if (saved && (hasPostFireCashFlows(inputs) || hasPostFireCashFlows(saved))) {
+    for (const field of ['postFireIncomes', 'postFireExpenses'] as const) {
+      if (cashFlowFingerprint(inputs[field] ?? [], field === 'postFireIncomes') !== cashFlowFingerprint(saved[field] ?? [], field === 'postFireIncomes'))
+        issues.push({ field, severity: 'error', key: 'valPostFireCopies' })
+    }
   }
   return issues
 }

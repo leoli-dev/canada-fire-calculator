@@ -1,3 +1,4 @@
+import { validatePostFireCashFlows } from './postFireCashFlows'
 import { runProjection } from './projection'
 import type { Inputs } from './types'
 
@@ -36,6 +37,8 @@ export function runMonteCarlo(
   trials = 1000,
   rand: () => number = Math.random,
 ): MonteCarloResult {
+  const issue = validatePostFireCashFlows(inputs).find(issue => issue.severity === 'error')
+  if (issue) throw new RangeError(`${issue.key}: ${issue.field}`)
   const vols = inputs.volatilities ?? DEFAULT_VOLS
 
   const gauss = () => {

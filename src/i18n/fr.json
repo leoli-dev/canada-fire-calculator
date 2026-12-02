@@ -2037,10 +2037,21 @@
   "valPostFireZero": "Le montant est nul. Modifiez cet élément quand le montant est connu.",
   "valPostFireNoOccurrence": "Cet élément ne survient pas pendant les années de retraite du plan.",
   "postFire": {
-    "solverSkipped": "À cet âge FIRE, {{count}} occurrences de {{items}} tombent avant FIRE et sont exclues."
+    "solverSkipped": "À cet âge FIRE, {{count}} occurrences de {{items}} tombent avant FIRE et sont exclues.",
+    "pending": {
+      "income": "Ce graphique des revenus est indisponible pour les plans avec des flux après FIRE tant que son détail n’est pas mis à jour. La projection inclut ces montants.",
+      "tax": "Ce détail fiscal est indisponible pour les plans avec des flux après FIRE tant que ses sources ne sont pas mises à jour. La projection inclut l’impôt résultant.",
+      "annual": "Les tableaux annuels et exports sont indisponibles pour les plans avec des flux après FIRE tant que leur détail n’est pas mis à jour. La projection inclut ces montants.",
+      "comparison": "La comparaison est indisponible car les flux supplémentaires d’un plan doivent être corrigés. Vous pouvez restaurer un plan cohérent.",
+      "summary": "Le montant des dépenses correspond au coût de la vie annuel. Les dépenses après FIRE s’y ajoutent. La projection inclut les revenus et dépenses supplémentaires."
+    }
   },
   "valPostFireBeforeFire_self": "L’âge {{age}} précède votre âge à l’année FIRE ({{fireAge}} ans).",
   "valPostFireAfterHorizon_self": "L’âge {{age}} dépasse votre âge à la dernière année du plan ({{maxAge}} ans).",
   "valPostFireBeforeFire_partner": "L’âge {{age}} précède l’âge de votre conjoint à l’année FIRE ({{fireAge}} ans).",
-  "valPostFireAfterHorizon_partner": "L’âge {{age}} dépasse l’âge de votre conjoint à la dernière année du plan ({{maxAge}} ans)."
+  "valPostFireAfterHorizon_partner": "L’âge {{age}} dépasse l’âge de votre conjoint à la dernière année du plan ({{maxAge}} ans).",
+  "valPostFireClock": "Entrez un âge entier pour attribuer les flux supplémentaires à une année civile.",
+  "valPostFireAmountMax": "Entrez un montant maximal de {{max}} CAD par occurrence.",
+  "valPostFireAnnualLimit": "Après conversion, les flux dépassent le montant annuel pris en charge. Réduisez les montants ou vérifiez l’inflation.",
+  "valPostFireCopies": "Les copies du plan diffèrent sur les flux après FIRE. Restaurez un plan cohérent avant de calculer."
 }

@@ -9,7 +9,7 @@ import { runProjection } from '../../engine'
 import { ResultsPanel } from '../ResultsPanel'
 
 const solvers = vi.hoisted(() => ({
-  earliest: { status: 'solved', value: 52, postFireSkipped: undefined as { id: string; ages: number[] }[] | undefined },
+  earliest: { status: 'solved', value: 52, postFireSkipped: undefined as { id: string; kind: 'income' | 'expense'; ages: number[] }[] | undefined },
   number: { status: 'solved', value: 900000, assumptions: [] },
   target: { status: 'supported', assetsAtFire: 650000, reachedAge: 55 as number | null },
 }))
@@ -27,7 +27,7 @@ const values = () => Array.from(document.querySelectorAll('.conclusion-metrics d
 
 it.each([['en', 'fall before FIRE'], ['fr', 'tombent avant FIRE'], ['zh', '落在 FIRE 之前']])('shows the localized solver skip notice in %s', async (language, phrase) => {
   await setLanguage(language)
-  solvers.earliest.postFireSkipped = [{ id: 'pfi_contract', ages: [55, 56, 57] }]
+  solvers.earliest.postFireSkipped = [{ id: 'pfi_contract', kind: 'income', ages: [55, 56, 57] }]
   const item = { id: 'pfi_contract', name: 'Contract', owner: 'self' as const, annualAmount: 100,
     indexedToInflation: false, taxable: true, schedule: { mode: 'list' as const, ages: [55, 56, 57] } }
   render(<ResultsPanel inputs={{ ...inputs, postFireIncomes: [item] }} result={result} />)
@@ -37,6 +37,17 @@ it.each([['en', 'fall before FIRE'], ['fr', 'tombent avant FIRE'], ['zh', '落�
   expect(notice.textContent).toContain('Contract')
   expect(notice.textContent).toContain('3')
   expect(notice.textContent).not.toMatch(/[—–]/)
+})
+
+it('labels a skipped expense by its kind when an old saved income shares its ID', async () => {
+  solvers.earliest.postFireSkipped = [{ id: 'shared', kind: 'expense', ages: [55] }]
+  const item = { id: 'shared', name: 'Income name', owner: 'self' as const, annualAmount: 100,
+    indexedToInflation: false, taxable: true, schedule: { mode: 'list' as const, ages: [55] } }
+  render(<ResultsPanel inputs={{ ...inputs, postFireIncomes: [item], postFireExpenses: [{ ...item, name: 'Expense name' }] }} result={result} />)
+  await userEvent.click(screen.getAllByRole('tab')[1])
+  const notice = screen.getByText(content => content.includes('fall before FIRE'))
+  expect(notice.textContent).toContain('Expense name')
+  expect(notice.textContent).not.toContain('Income name')
 })
 
 it('keeps the verdict, three existing last-branch values and all closing-tax copy in a disclosure', async () => {

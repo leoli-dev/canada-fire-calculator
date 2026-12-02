@@ -19,7 +19,7 @@ import {
 export type SolverStatus = 'solved' | 'infeasible' | 'invalid' | 'unsupported' | 'searchLimit'
 
 type SolverEvidence = {
-  postFireSkipped?: { id: string; ages: number[] }[]
+  postFireSkipped?: { id: string; kind: 'income' | 'expense'; ages: number[] }[]
   assumptions: string[]
   /** Last candidate actually evaluated, in the same units as value. */
   lastVerifiedBound: number | null

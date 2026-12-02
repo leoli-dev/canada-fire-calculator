@@ -1,3 +1,4 @@
+import { PostFirePending } from './PostFirePending'
 import { Disclosure, StatusChip } from '../ui'
 import { useTranslation } from 'react-i18next'
 import { marginalRate, type Inputs, type ProjectionResult } from '../engine'
@@ -12,6 +13,7 @@ import { Jargon } from './Jargon'
 export function YearTable(props: { result: ProjectionResult; inputs: Inputs }) {
   const { t } = useTranslation()
   const cad = useCad()
+  if (props.result.rows.some(row => row.postFireIncome)) return <PostFirePending surface="annual" />
   const rows = props.result.rows.filter((r) => r.phase !== 'accumulation')
   if (rows.length === 0) return null
   const hasGis = rows.some((r) => r.gis > 0)

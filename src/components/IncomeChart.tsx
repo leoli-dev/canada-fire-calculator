@@ -1,3 +1,4 @@
+import { PostFirePending } from './PostFirePending'
 import { ChartLegend, useChartSeries, type ChartSeries } from './ChartLegend'
 import { useChartColors } from '../chartColors'
 import { useId } from 'react'
@@ -30,6 +31,7 @@ export function IncomeChart(props: {
   const cad = useCad()
   const cadTick = useCadCompact()
   const k = props.scale ?? (() => 1)
+  if (props.result.rows.some(row => row.postFireIncome)) return <PostFirePending surface="income" />
   const data = props.result.rows
     .filter((r) => r.phase !== 'accumulation')
     .map((r) => ({

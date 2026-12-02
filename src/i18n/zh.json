@@ -2037,10 +2037,21 @@
   "valPostFireZero": "这一条金额为零，确认金额后请更新。",
   "valPostFireNoOccurrence": "这一条在计划退休年份内没有发生。",
   "postFire": {
-    "solverSkipped": "在这个 FIRE 年龄下，{{items}} 有 {{count}} 次落在 FIRE 之前，计算时没有计入。"
+    "solverSkipped": "在这个 FIRE 年龄下，{{items}} 有 {{count}} 次落在 FIRE 之前，计算时没有计入。",
+    "pending": {
+      "income": "收入图暂未支持 FIRE 后额外收支的分项展示，暂不提供。投影计算已包含这些金额。",
+      "tax": "税额图暂未支持 FIRE 后额外收入的来源分摊展示，暂不提供。投影计算已包含相应税额。",
+      "annual": "逐年明细和导出暂未支持 FIRE 后额外收支的分项展示，暂不提供。投影计算已包含这些金额。",
+      "comparison": "存档中的额外收支需要修正，暂不提供情景比较。可恢复内容一致的计划。",
+      "summary": "支出数值为每年生活费，FIRE 后额外支出在其基础上另加。投影计算已包含额外收入和支出。"
+    }
   },
   "valPostFireBeforeFire_self": "{{age}} 岁早于 FIRE 那年（本人 {{fireAge}} 岁）。FIRE 后额外收支只能从 FIRE 那年开始。",
   "valPostFireAfterHorizon_self": "{{age}} 岁晚于计划的最后一年（本人 {{maxAge}} 岁）。",
   "valPostFireBeforeFire_partner": "{{age}} 岁早于 FIRE 那年（伴侣 {{fireAge}} 岁）。FIRE 后额外收支只能从 FIRE 那年开始。",
-  "valPostFireAfterHorizon_partner": "{{age}} 岁晚于计划的最后一年（伴侣 {{maxAge}} 岁）。"
+  "valPostFireAfterHorizon_partner": "{{age}} 岁晚于计划的最后一年（伴侣 {{maxAge}} 岁）。",
+  "valPostFireClock": "请将此年龄填写为整数，以便将额外收支对应到具体年份。",
+  "valPostFireAmountMax": "每次发生的金额不可超过 {{max}} 加元。",
+  "valPostFireAnnualLimit": "金额换算后的额外收支超过可支持的年度上限。请降低金额或检查通胀设置。",
+  "valPostFireCopies": "存档中的 FIRE 后额外收支不一致。请恢复内容一致的计划后再计算。"
 }

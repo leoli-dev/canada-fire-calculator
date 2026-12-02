@@ -285,7 +285,7 @@ export function ResultsPanel(props: { inputs: Inputs; result: ProjectionResult; 
           {!!earliest?.postFireSkipped?.length && <Callout variant="warn">
             {t('postFire.solverSkipped', {
               count: earliest.postFireSkipped.reduce((sum, item) => sum + item.ages.length, 0),
-              items: earliest.postFireSkipped.map(skipped => [...(inputs.postFireIncomes ?? []), ...(inputs.postFireExpenses ?? [])]
+              items: earliest.postFireSkipped.map(skipped => (skipped.kind === 'expense' ? inputs.postFireExpenses ?? [] : inputs.postFireIncomes ?? [])
                 .find(item => item.id === skipped.id)?.name ?? skipped.id).join(', '),
             })}
           </Callout>}

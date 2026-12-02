@@ -1,3 +1,5 @@
+import { hasPostFireAmounts } from './engine/postFireCashFlows'
+import { PostFirePending } from './components/PostFirePending'
 import { Button, Segmented } from './ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -46,6 +48,7 @@ export default function App() {
   const canonical = useStore((s) => s.canonical)
   const scenarioACanonical = useStore((s) => s.scenarioACanonical)
   const scenarioA = useStore((s) => s.scenarioA)
+  const postFirePlan = hasPostFireAmounts(inputs) || hasPostFireAmounts(canonical?.legacyProjection)
   const storageIssue = getStorageReadOnlyReason()
   const unresolvedHousehold = migrationReview(canonical)?.ownershipPending ?? !!inputs.partner
   const precision = canonical ? precisionGate(canonical) : null
@@ -139,7 +142,7 @@ export default function App() {
     ...(planningTools ? ['strategies', 'risk'] as const : []),
     'scenarios',
   ]
-  const annualModel = useMemo(() => annualOpen && result ? legacyAnnualSheet(result, inputs, {
+  const annualModel = useMemo(() => annualOpen && result && !postFirePlan ? legacyAnnualSheet(result, inputs, {
     scenarioId: 'current', revision: inputRevision,
     disclosures: [
       ...(precision?.reasons.includes('budgetBasisExcluded') ? [t('budget.estimateExcluded')] : []),
@@ -147,7 +150,7 @@ export default function App() {
       ...(coupleTools ? [t('coupleToolsEstimate')] : []),
       ...(!migrationBlocked && taxWarning && inputs.province === 'QC' ? [t('be11QcLimit')] : []),
     ],
-  }) : null, [annualOpen, result, inputs, inputRevision, migrationBlocked, coupleTools, taxWarning, precision?.reasons.join(','), t])
+  }) : null, [annualOpen, result, postFirePlan, inputs, inputRevision, migrationBlocked, coupleTools, taxWarning, precision?.reasons.join(','), t])
 
   const hasBlockingIssues = useMemo(
     () => validateInputs(inputs, { canonical: !!canonical?.deterministicProjection }).some((issue) => issue.severity === 'error'),
@@ -208,6 +211,9 @@ export default function App() {
         <Button type="button" onClick={downloadStoredPlan}>{t('storageDownloadOriginal')}</Button>
       </div>}
       {!professional && <MigrationReview current={canonical} scenarioA={scenarioACanonical} scenarioAExists={scenarioA !== null} />}
+      {selected?.route === 'legacy' && selected.validationIssues?.length && <div role="alert" className="hint" data-testid="post-fire-validation">
+        {selected.validationIssues.map((issue, index) => <p key={index}>{t(issue.key, issue.params)}</p>)}
+      </div>}
       {sharedFieldsPending && <div role="status" className="hint">{t('questionnaire.pendingSaved')}</div>}
       {(professional || guidedTabs) && <Segmented as="nav" mode="tab" className="phone-result-tabs" aria-label={t('ui.professional.panes')}>
         <Button id="phone-inputs-tab" aria-selected={activePane === 'inputs'} aria-controls={professional ? 'inputs' : 'guided-phone-panel'} onClick={() => switchPane('inputs')}>{t(professional ? 'ui.professional.inputs' : 'ui.professional.answers')}</Button>
@@ -239,13 +245,14 @@ export default function App() {
           </div>
         </section>}
         {result && !hasBlockingIssues && <section className="results-column" id="results" role={phone && professional ? 'tabpanel' : undefined} aria-labelledby={phone && professional ? 'phone-results-tab' : undefined} tabIndex={phone && professional ? 0 : -1}>
-          <ResultsNavigation sections={legacySections} annualAction={() => setAnnualToken({ revision: inputRevision, result: selected, entryMode })} />
+          <ResultsNavigation sections={legacySections} annualAction={postFirePlan ? undefined : () => setAnnualToken({ revision: inputRevision, result: selected, entryMode })} />
           <div className="results-content">
           <ResultSection id="overview">
           <ResultsPanel inputs={inputs} result={result} legacyEstimate={precisionBlocked} legacyOwnershipPending={unresolvedHousehold}
-            annualAction={<Button size="sm" type="button" onClick={() => setAnnualToken({ revision: inputRevision, result: selected, entryMode })}>{annualSheetText(annualDetailsTitle, i18n.language)}</Button>}
+            annualAction={postFirePlan ? undefined : <Button size="sm" type="button" onClick={() => setAnnualToken({ revision: inputRevision, result: selected, entryMode })}>{annualSheetText(annualDetailsTitle, i18n.language)}</Button>}
             budgetBasisExcluded={precision?.reasons.includes('budgetBasisExcluded') ?? false}
             taxEstimate={taxBlocked} taxWarning={taxWarning} personTax={result.taxCapability?.status === 'person'} />
+          {postFirePlan && <><PostFirePending surface="summary" /><PostFirePending surface="annual" /></>}
           <div className="mobile-results-disclaimer"><CompactDisclaimer /></div>
           {annualModel && <AnnualSheetDialog key={inputRevision} open={true} model={annualModel} moneyMode={displayMode} onClose={() => setAnnualToken(null)} />}
           {/* FE-37: gates withhold precise tax tools, never the charts. */}
