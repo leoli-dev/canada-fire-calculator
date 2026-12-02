@@ -79,10 +79,31 @@ describe('PROD-12 E recorded annual cash flows', () => {
     expect(row('postFireIncome.legacy.shared').cells![at(60)].value).toBe(0)
     expect(model.jumps!.some(jump => jump.id === 'post-fire-expense')).toBe(false)
   })
-  it('records a zero expense first-occurrence jump and no post-FIRE rows on an item-free plan', () => {
+  it('omits the global shortcut for all-zero expenses while retaining their exact scheduled metadata', () => {
     const plan = { ...inputs, postFireIncomes:[],postFireExpenses:[{ ...income,annualAmount:0 }] }
-    const { model, at } = setup(plan)
-    expect(model.jumps!.find(jump => jump.id === 'post-fire-expense')?.year).toBe(at(60))
+    const { model, at, row, explanation } = setup(plan)
+    expect(model.jumps!.find(jump => jump.id === 'post-fire-expense')).toBeUndefined()
+    expect(row('postFireExpense.legacy.shared').cells![at(60)]).toMatchObject({value:0, realValue:0, timing:'during-year'})
+    expect(annualSheetText(explanation('postFireExpense.legacy.shared',60).summary!, 'en')).toContain('Occurrence 1 of 6')
     expect(setup({ ...inputs,postFireIncomes:[],postFireExpenses:[] }).model.rows.some(row => row.id.includes('postFire'))).toBe(false)
+  })
+  it('jumps to the earliest positive captured expense after a scheduled zero', () => {
+    const { model, at } = setup({ ...inputs, postFireExpenses:[
+      { ...income,id:'zero',annualAmount:0,schedule:{mode:'list',ages:[55]} },
+      { ...income,id:'later',schedule:{mode:'list',ages:[59]} },
+      { ...income,id:'first',schedule:{mode:'list',ages:[57]} },
+    ] })
+    expect(model.jumps!.find(jump => jump.id === 'post-fire-expense')).toMatchObject({year:at(57),rowId:'postFireExpense.first'})
+  })
+  it('keeps accepted imported account-stage suffixes during-year and uses annual singular grammar', () => {
+    const item = { ...income,id:'valid legacy.change.property-sale',schedule:{mode:'range' as const,fromAge:60,toAge:64,everyYears:1} }
+    const { at, row, explanation } = setup({...inputs,postFireIncomes:[item]})
+    expect(row(`postFireIncome.${item.id}`).cells![at(60)]).toMatchObject({timing:'during-year',value:6000})
+    for (const key of ['tfsa','rrsp','nonReg','fhsa','locked','property']) {
+      expect(row(`${key}.change.property-sale`).cells![at(60)].timing).toBe('opening')
+      expect(row(`${key}.change.opening-transfers-purchase`).cells![at(60)].timing).toBe('opening')
+    }
+    expect(annualSheetText(explanation(`postFireIncome.${item.id}`,60).summary!,'en')).toContain('every year')
+    expect(annualSheetText(explanation(`postFireIncome.${item.id}`,60).summary!,'fr')).toContain('chaque année')
   })
 })

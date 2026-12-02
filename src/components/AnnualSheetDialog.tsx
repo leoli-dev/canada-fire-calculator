@@ -37,6 +37,16 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
   const scroller = useRef<HTMLDivElement>(null)
   const detail = useRef<HTMLElement>(null)
   const detailTrigger = useRef<HTMLElement | null>(null)
+  const initialDestinationPending = useRef(false)
+  // Persisted IDs remain ledger keys only; ordinal tokens cannot contain spaces
+  // or collide through sanitization of different imported IDs.
+  const rowTokens = new Map<string, number>()
+  const indexRows = (rows: AnnualSheetRow[]) => rows.forEach(row => {
+    rowTokens.set(row.id, rowTokens.size)
+    if (row.children) indexRows(row.children)
+  })
+  indexRows(model.rows)
+  const rowToken = (row: AnnualSheetRow) => `${id}-row-${rowTokens.get(row.id)}`
   const yearHeaders = useRef(new Map<number, HTMLTableCellElement>())
   const rowHeaders = useRef(new Map<string, HTMLTableCellElement>())
   const yearList = useRef<HTMLDivElement>(null)
@@ -140,6 +150,7 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
   }, [year, collapsed, phone, view])
   useEffect(() => {
     if (!destination) return
+    initialDestinationPending.current = true
     jump(destination.year, destination.rowId)
     const find = (rows: AnnualSheetRow[]): AnnualSheetRow | undefined => {
       for (const row of rows) {
@@ -152,10 +163,11 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
     if (row) setSelection({ row, year: destination.year })
   }, [destination])
   useEffect(() => {
-    if (!destination || !selection) return
+    if (!initialDestinationPending.current || !selection) return
     // Initial destination selection mounts the detail panel and, on phones,
     // its nested Sheet. Wait for that commit before focusing its contents.
     const frame = requestAnimationFrame(() => {
+      initialDestinationPending.current = false
       detailTrigger.current = phone ? yearRows.current.get(selection.row.id) ?? null
         : rowHeaders.current.get(selection.row.id)?.querySelector('.annual-sheet-inspect') ?? null
       detail.current?.focus()
@@ -177,7 +189,7 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
     const expanded = !collapsed.has(row.id)
     return <tbody key={row.id}>
       <tr className={hasChildren || row.kind === 'group' ? 'annual-sheet-group' : undefined}>
-        <th scope="row" aria-label={text(row.label)} id={`${id}-row-${row.id}`} ref={node => { if (node) rowHeaders.current.set(row.id, node); else rowHeaders.current.delete(row.id) }}>
+        <th scope="row" aria-label={text(row.label)} id={rowToken(row)} ref={node => { if (node) rowHeaders.current.set(row.id, node); else rowHeaders.current.delete(row.id) }}>
           <div style={{ paddingInlineStart: depth * 10 }}>
             {hasChildren && <Button type="button" aria-expanded={expanded} aria-label={text(row.label)} onClick={() => setCollapsed(current => {
               const next = new Set(current); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next
@@ -186,7 +198,7 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
             {(row.kind !== 'group' || row.cells) && <Button type="button" className="annual-sheet-inspect" aria-label={`${copy.inspect}: ${text(row.label)}, ${year}`} onClick={event => inspect(row, year, event.currentTarget)}><span aria-hidden="true">ⓘ</span></Button>}
           </div>
         </th>
-        {model.years.map(column => <td className={selection?.row.id === row.id && selection.year === column.year ? "annual-sheet-selected" : undefined} key={column.year} headers={`${id}-row-${row.id} ${id}-year-${column.year}`} onClick={row.kind === 'group' && !row.cells ? undefined : event => inspect(row, column.year, event.currentTarget)}>
+        {model.years.map(column => <td className={selection?.row.id === row.id && selection.year === column.year ? "annual-sheet-selected" : undefined} key={column.year} headers={`${rowToken(row)} ${id}-year-${column.year}`} onClick={row.kind === 'group' && !row.cells ? undefined : event => inspect(row, column.year, event.currentTarget)}>
           {row.kind === 'group' && !row.cells ? '' : <><span>{cellValue(row.cells?.[column.year], column.year, false, /^postFire(Income|Expense)\./.test(row.id))}</span><span className="annual-sheet-status">{copy[annualSheetCellStatus(row.cells?.[column.year], column, moneyMode)]}</span></>}
         </td>)}
       </tr>
@@ -224,15 +236,15 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
       {hasChildren || row.kind === "group" ? <div className="annual-year-group">
         {hasChildren ? <Button aria-expanded={expanded} onClick={() => setCollapsed(current => { const next = new Set(current); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next })}>{expanded ? "−" : "+"} {text(row.label)}</Button> : <strong>{text(row.label)}</strong>}
       </div> : null}
-      {(row.kind !== "group" || row.cells) && <Button ref={node => { if (node) yearRows.current.set(row.id, node); else yearRows.current.delete(row.id) }} className="annual-year-row" style={{ paddingInlineStart: 12 + depth * 10 }} aria-label={`${copy.inspect}: ${text(row.label)}, ${year}`} aria-describedby={`${id}-year-value-${row.id}`} onClick={event => inspect(row, year, event.currentTarget)}>
-        <span>{text(row.label)}</span><span id={`${id}-year-value-${row.id}`} className="annual-year-value">{['calculated', 'estimated'].includes(annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)) && cellValue(row.cells?.[year], year, false, /^postFire(Income|Expense)\./.test(row.id))}<span className="annual-year-status">{copy[annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)]}</span></span>
+      {(row.kind !== "group" || row.cells) && <Button ref={node => { if (node) yearRows.current.set(row.id, node); else yearRows.current.delete(row.id) }} className="annual-year-row" style={{ paddingInlineStart: 12 + depth * 10 }} aria-label={`${copy.inspect}: ${text(row.label)}, ${year}`} aria-describedby={`${rowToken(row)}-value`} onClick={event => inspect(row, year, event.currentTarget)}>
+        <span>{text(row.label)}</span><span id={`${rowToken(row)}-value`} className="annual-year-value">{['calculated', 'estimated'].includes(annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)) && cellValue(row.cells?.[year], year, false, /^postFire(Income|Expense)\./.test(row.id))}<span className="annual-year-status">{copy[annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)]}</span></span>
       </Button>}
       {hasChildren && expanded && renderYearRows(row.children!, depth + 1)}
     </Fragment>
   })
   const details = selection ? <aside ref={detail} tabIndex={-1} className="annual-sheet-detail" aria-label={copy.details}>
         <Button type="button" onClick={hideDetails}>{copy.hide}</Button>
-        <h3>{text(selection.row.label)} · {selection.year}: {cellValue(selectedCell, selection.year, true)}</h3>
+        <h3><span>{text(selection.row.label)} · {selection.year}: </span><span className="annual-detail-value">{cellValue(selectedCell, selection.year, true)}</span></h3>
         <dl>
           <dt>{copy.status}</dt><dd>{copy[selectedStatus]}</dd>
           {selectedSourceAvailable && selectedCell?.unit === 'CAD' && selectedCell.value !== null && <><dt>{copy.normalized}</dt><dd>{fullCad(selectedCell.value)}</dd></>}

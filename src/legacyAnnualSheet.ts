@@ -45,7 +45,7 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
     id, label, cells: Object.fromEntries(rows.flatMap(row => {
       const d = row.annualDetails
       if (!d) return []
-      const openingEvent = id.startsWith('purchaseFunding.') && !id.endsWith('.firstYearCostFromSavings') || id.startsWith('sale.') || id.startsWith('debtEvent.') || id.startsWith('funding.purchase:') && !id.endsWith('.firstYearCostFromSavings') || id.startsWith('funding.sale:') && !id.includes(':tax:') || /\.change\.(opening-transfers-purchase|property-sale)$/.test(id)
+      const openingEvent = id.startsWith('purchaseFunding.') && !id.endsWith('.firstYearCostFromSavings') || id.startsWith('sale.') || id.startsWith('debtEvent.') || id.startsWith('funding.purchase:') && !id.endsWith('.firstYearCostFromSavings') || id.startsWith('funding.sale:') && !id.includes(':tax:') || /^(tfsa|rrsp|nonReg|fhsa|locked|property)\.change\.(opening-transfers-purchase|property-sale)$/.test(id)
       const cellTiming = openingEvent ? 'opening' : timing
       // Opening positions carry last closing's factor; opening events are
       // current-year transactions and use the current opening event clock.
@@ -194,7 +194,7 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
   })
   if (hasPostFireItems) values.splice(values.findIndex(value => value.id === 'housingTarget') + 1, 0,
     make('postFireExpenseTarget', fieldLabels.postFireExpenseTarget, r => r.phase === 'accumulation' ? null : r.annualDetails?.cash?.postFireExpense))
-  const firstExpense = timeline.filter(item => item.kind === 'expense').flatMap(item => item.occurrences.map(value => ({ ...value, rowId: `postFireExpense.${item.item.id}` }))).sort((a,b) => a.year-b.year)[0]
+  const firstExpense = timeline.filter(item => item.kind === 'expense').flatMap(item => item.occurrences.filter(value => value.nominal > 0).map(value => ({ ...value, rowId: `postFireExpense.${item.item.id}` }))).sort((a,b) => a.year-b.year)[0]
   const sourceGroups = new Map<string, AnnualSheetRow>()
   for (const item of values) if (item.entity) {
     const groupId = `${item.entity.kind}:${item.entity.id}`
@@ -273,7 +273,7 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
         const ownerAge = row.age + (item.owner === 'partner' && inputs.partner ? inputs.partner.currentAge - inputs.currentAge : 0)
         const schedule = item.schedule.mode === 'list'
           ? text(`ages ${item.schedule.ages.join(', ')}`, `âges ${item.schedule.ages.join(', ')}`, `${item.schedule.ages.join('、')} 岁`)
-          : text(`ages ${item.schedule.fromAge} to ${item.schedule.toAge}, every ${item.schedule.everyYears} years`, `de ${item.schedule.fromAge} à ${item.schedule.toAge} ans, tous les ${item.schedule.everyYears} ans`, `${item.schedule.fromAge} 至 ${item.schedule.toAge} 岁，每 ${item.schedule.everyYears} 年`)
+          : text(`ages ${item.schedule.fromAge} to ${item.schedule.toAge}, ${item.schedule.everyYears === 1 ? "every year" : `every ${item.schedule.everyYears} years`}`, `de ${item.schedule.fromAge} à ${item.schedule.toAge} ans, ${item.schedule.everyYears === 1 ? "chaque année" : `tous les ${item.schedule.everyYears} ans`}`, `${item.schedule.fromAge} 至 ${item.schedule.toAge} 岁，每 ${item.schedule.everyYears} 年`)
         explanations[id] = joinSheetSentences(selected.cells![year].nativeBasis!, row.phase === 'accumulation'
           ? text('Not applicable before FIRE.', 'Sans objet avant FIRE.', 'FIRE 前不适用。')
           : occurrence ? joinSheetSentences(postFireConversion(occurrence.real, occurrence.nominal, d.factor), text(`Occurrence ${occurrence.occurrence} of ${occurrence.occurrences} (${typeof schedule === 'string' ? schedule : schedule.en}).`,
