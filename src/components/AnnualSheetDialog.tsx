@@ -7,6 +7,8 @@ import { annualSheetCellStatus, annualSheetDisplayValue, annualSheetText, type A
 import { annualSheetCopy } from './annualSheetCopy'
 import './AnnualSheetDialog.css'
 
+const rendered = (node: HTMLElement | null | undefined): node is HTMLElement => !!node?.isConnected && node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden'
+
 export interface AnnualSheetDialogProps {
   open: boolean
   model: AnnualSheetModel
@@ -37,6 +39,8 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
   const scroller = useRef<HTMLDivElement>(null)
   const detail = useRef<HTMLElement>(null)
   const detailTrigger = useRef<HTMLElement | null>(null)
+  const detailViewport = useRef('')
+  const viewport = () => `${window.innerWidth}:${window.innerHeight}`
   const initialDestinationPending = useRef(false)
   // Imported item IDs are opaque ledger keys. Keep existing row DOM identifiers
   // while giving items a separate, whitespace-free namespace.
@@ -65,6 +69,16 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
   }, [])
   const [year, setYear] = useState(model.years[0]?.year ?? model.baseYear)
   const [selection, setSelection] = useState<{ row: AnnualSheetRow; year: number } | null>(null)
+  const detailPhone = useRef(phone)
+  useEffect(() => {
+    const changed = detailPhone.current !== phone
+    detailPhone.current = phone
+    if (!changed || !selection) return
+    // Moving between the nested Sheet and desktop inspector unmounts the
+    // focused panel. Re-establish focus after the old trap releases it.
+    const frame = requestAnimationFrame(() => detail.current?.querySelector<HTMLButtonElement>('button')?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [phone, selection])
   const [jumpReason, setJumpReason] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(() => {
     const result = new Set<string>()
@@ -94,6 +108,8 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
     const overflow = document.body.style.overflow
     const scrollX = window.scrollX
     const scrollY = window.scrollY
+    const openingViewport = viewport()
+    const timelineRow = trigger?.dataset.annualRow
     document.body.style.overflow = 'hidden'
     node.showModal()
     // React autoFocus runs while the dialog is still closed. Once modal,
@@ -103,8 +119,14 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
     return () => {
       node.close()
       document.body.style.overflow = overflow
-      trigger?.focus({ preventScroll: true })
-      window.scrollTo(scrollX, scrollY)
+      // Timeline rows can be replaced or hidden when the Results layout changes.
+      const opener = timelineRow ? Array.from(document.querySelectorAll<HTMLElement>('[data-annual-row]')).find(element => element.dataset.annualRow === timelineRow) : trigger
+      const target = rendered(opener) ? opener : document.getElementById('phone-results-tab')
+      if (rendered(target)) {
+        if (viewport() !== openingViewport || target !== opener) target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        target.focus({ preventScroll: true })
+      }
+      if (viewport() === openingViewport && target === opener) window.scrollTo(scrollX, scrollY)
     }
   }, [])
 
@@ -170,6 +192,7 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
     // its nested Sheet. Wait for that commit before focusing its contents.
     const frame = requestAnimationFrame(() => {
       initialDestinationPending.current = false
+      detailViewport.current = viewport()
       detailTrigger.current = phone ? yearRows.current.get(selection.row.id) ?? null
         : rowHeaders.current.get(selection.row.id)?.querySelector('.annual-sheet-inspect') ?? null
       detail.current?.focus()
@@ -177,6 +200,7 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
     return () => cancelAnimationFrame(frame)
   }, [destination, selection, phone])
   const inspect = (row: AnnualSheetRow, selectedYear: number, trigger: HTMLElement) => {
+    detailViewport.current = viewport()
     // Pointer cells are deliberately outside the Tab order. Return to the
     // equivalent native row button, which remains focusable inside the modal.
     detailTrigger.current = trigger instanceof HTMLButtonElement
@@ -221,12 +245,29 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
   const explanations = selection && selectedCell?.explanationRefs?.map(reference => ({ reference, explanation: model.resolveExplanation?.(reference) }))
 
   const hideDetails = () => {
+    const selected = selection
+    const changedViewport = detailViewport.current !== viewport()
     setSelection(null)
     // Let the nested Sheet release its focus trap before restoring the row.
     // Pointer inspection need not have focused that row before the Sheet opened.
     requestAnimationFrame(() => {
-      if (detailTrigger.current?.isConnected) detailTrigger.current.focus({ preventScroll: true })
-      else closeButton.current?.focus()
+      const yearView = phone && view === 'year'
+      const row = selected && (yearView ? yearRows.current.get(selected.row.id) : rowHeaders.current.get(selected.row.id))
+      const target = yearView ? row : row?.querySelector<HTMLElement>('.annual-sheet-inspect')
+      if (rendered(target)) {
+        // Resolve identity in the active representation, then reveal inside its
+        // real scrollport. Preserve fixed-width pointer and keyboard scroll.
+        if (changedViewport || target !== detailTrigger.current) {
+          const port = yearView ? yearList.current : scroller.current
+          if (port && row) {
+            const top = row.getBoundingClientRect().top - port.getBoundingClientRect().top
+            const inset = yearView ? 0 : port.querySelector('thead')?.clientHeight ?? 44
+            if (top < inset || top + row.clientHeight > port.clientHeight) port.scrollTop += top - inset
+          }
+          target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        }
+        target.focus({ preventScroll: true })
+      } else closeButton.current?.focus({ preventScroll: true })
     })
   }
   const ageRow = model.rows.find(row => row.cells?.[year]?.unit === 'years')

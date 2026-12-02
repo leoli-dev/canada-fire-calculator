@@ -26,13 +26,72 @@ async function seed(page: Page, language = 'en', cents = false) {
   await showProfessionalResults(page)
 }
 
+async function expectVisibleFocus(target: import('@playwright/test').Locator) {
+  await expect(target).toBeFocused()
+  await expect(target).toBeInViewport()
+  await expect.poll(() => target.evaluate(element => {
+    const box = element.getBoundingClientRect()
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+    return hit === element || !!hit && element.contains(hit)
+  })).toBe(true)
+}
+
+for (const language of ['en', 'fr']) for (const {startPhone, keepResults} of [{startPhone:false,keepResults:false},{startPhone:false,keepResults:true},{startPhone:true,keepResults:true}]) {
+  test(`timeline rotation returns visible row and opener in ${language}, start phone ${startPhone}, Results selected ${keepResults}`, async ({page}, info) => {
+    const phone = {width:390,height:844}, landscape = {width:844,height:390}
+    await page.setViewportSize(startPhone ? phone : landscape)
+    await seed(page, language, true)
+    if (!startPhone && keepResults) {
+      await page.setViewportSize(phone)
+      await showProfessionalResults(page)
+      await page.setViewportSize(landscape)
+    }
+    const timeline = page.locator('.post-fire-timeline-row.income').first().getByRole('button')
+    await timeline.scrollIntoViewIfNeeded()
+    await timeline.focus()
+    await page.keyboard.press('Enter')
+    const dialog = page.locator('.annual-sheet-dialog')
+    const detail = dialog.locator('.annual-sheet-detail:visible')
+    await expect(detail).toBeFocused()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    await page.setViewportSize(startPhone ? landscape : phone)
+    await expect(detail.getByRole('heading')).toContainText('2045')
+    await expectVisibleFocus(detail.getByRole('button', {name:language === 'en' ? 'Hide details' : 'Masquer les détails'}))
+    if (startPhone) {
+      const hide = detail.getByRole('button', {name:language === 'en' ? 'Hide details' : 'Masquer les détails'})
+      await hide.focus()
+      await page.keyboard.press('Enter')
+    } else await page.keyboard.press('Escape')
+    const target = startPhone ? dialog.getByRole('button', {name:/Sun Life survival benefit.*2045/}).filter({visible:true}) : dialog.locator('.annual-year-row').filter({hasText:'Sun Life survival benefit'})
+    await expectVisibleFocus(target)
+    await expect(dialog.getByRole('combobox').filter({visible:true})).toHaveValue('2045')
+    if (startPhone) {
+      // The selected calendar column remains revealed beside the sticky row.
+      await expect(dialog.getByRole('columnheader', {name:'2045',exact:true})).toBeInViewport()
+    }
+    await page.screenshot({path:info.outputPath(`rotation-${language}-${startPhone}-row.png`),animations:'disabled'})
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expectVisibleFocus(target)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    // Desktop to phone can hide Results because landscape has no active pane.
+    const returnTarget = await timeline.isVisible() ? timeline : page.locator('#phone-results-tab')
+    if (keepResults) await expect(timeline).toBeVisible()
+    else await expect(timeline).toBeHidden()
+    await expectVisibleFocus(returnTarget)
+    await page.screenshot({path:info.outputPath(`rotation-${language}-${startPhone}-return.png`),animations:'disabled'})
+  })
+}
+
 for (const locale of [
-  {language:'en', exclusion:'Excluded from taxable income and OAS recovery, GIS and CCB income tests. Different taxable withdrawals may indirectly change modeled benefit eligibility or recovery.', assumption:'Shows the amount recorded by the main projection for this calendar year.', amount:'10,000.00'},
-  {language:'fr', exclusion:'Exclu du revenu imposable et des tests de revenu pour la récupération de la SV, le SRG et l’ACE. Des retraits imposables différents peuvent modifier indirectement l’admissibilité ou la récupération dans le modèle.', assumption:'Affiche le montant enregistré par la projection principale pour cette année civile.', amount:'10 000,00'},
-  {language:'zh', exclusion:'不计入应税收入及 OAS 回收、GIS 和 CCB 的收入审查。应税提款变化可能间接影响模型中的福利资格或回收额。', assumption:'显示主投影为该日历年记录的金额。', amount:'10,000.00'},
-]) test(`tax-free item explains indirect benefit effects from the genuine projection in ${locale.language}`, async ({page},info) => {
+  {language:'en', exclusion:'Excluded from taxable income and OAS recovery, GIS and CCB income tests. Different taxable withdrawals may indirectly change modeled benefit eligibility, payment amounts or recovery.', assumption:'Shows the amount recorded by the main projection for this calendar year.', amount:'10,000.00'},
+  {language:'fr', exclusion:'Exclu du revenu imposable et des tests de revenu pour la récupération de la SV, le SRG et l’ACE. Des retraits imposables différents peuvent modifier indirectement l’admissibilité, les montants des prestations ou la récupération dans le modèle.', assumption:'Affiche le montant enregistré par la projection principale pour cette année civile.', amount:'10 000,00'},
+  {language:'zh', exclusion:'不计入应税收入及 OAS 回收、GIS 和 CCB 的收入审查。应税提款变化可能间接影响模型中的福利资格、发放金额或回收额。', assumption:'显示主投影为该日历年记录的金额。', amount:'10,000.00'},
+]) for (const variant of [{spending:35000,payment:10000,rrsp:28726,gis:0},{spending:29000,payment:4000,rrsp:18302.55,gis:2404.27}]) test(`${variant.spending}: tax-free item explains indirect benefit effects from the genuine projection in ${locale.language}`, async ({page},info) => {
   await page.goto('/')
-  const proof = await page.evaluate(async language => {
+  const proof = await page.evaluate(async ({language,variant}) => {
     localStorage.clear()
     const {DEFAULT_INPUTS,useStore} = await import('/src/store.ts')
     const {setLanguage} = await import('/src/i18n/index.ts')
@@ -40,10 +99,10 @@ for (const locale of [
     const {validateInputs} = await import('/src/engine/validate.ts')
     const {runProjection} = await import('/src/engine/index.ts')
     const base = {...DEFAULT_INPUTS,currentAge:70,fireAge:70,lifeExpectancy:71,annualSavings:0,
-      retirementSpending:35000,savingsSplit:{tfsa:1,rrsp:0,nonReg:0},balances:{tfsa:0,rrsp:500000,nonReg:0},
+      retirementSpending:variant.spending,savingsSplit:{tfsa:1,rrsp:0,nonReg:0},balances:{tfsa:0,rrsp:500000,nonReg:0},
       nonRegBook:0,strategy:'rrspFirst' as const,cppAnnualAt65:0,oasAnnualAt65:8900,
       partner:null,fhsa:null,lockedRetirement:null,postFireIncomes:[],postFireExpenses:[]}
-    const inputs = {...base,postFireIncomes:[{id:'tax-free',name:'Tax-free contract',owner:'self' as const,annualAmount:10000,
+    const inputs = {...base,postFireIncomes:[{id:'tax-free',name:'Tax-free contract',owner:'self' as const,annualAmount:variant.payment,
       taxable:false,indexedToInflation:false,schedule:{mode:'list' as const,ages:[70]}}]}
     for (const plan of [base,inputs]) {
       assertLegacyInputs(plan)
@@ -56,18 +115,25 @@ for (const locale of [
     useStore.getState().set(inputs)
     useStore.setState({entryMode:'professional',displayMode:'nominal'})
     return {control,item}
-  },locale.language)
-  expect(proof.control.withdrawals.rrsp).toBeCloseTo(28726,2)
-  expect(proof.control.gis).toBe(0)
+  },{language:locale.language,variant})
+  expect(proof.control.withdrawals.rrsp).toBeCloseTo(variant.rrsp,2)
+  expect(proof.control.gis).toBeCloseTo(variant.gis,2)
   expect(proof.item.withdrawals.rrsp).toBeCloseTo(7684.80,2)
   expect(proof.item.gis).toBeCloseTo(8415.20,2)
   expect(proof.item.postFireIncomeTaxable).toBe(0)
-  expect(proof.item.netCash).toBeCloseTo(35000,2)
+  expect(proof.item.netCash).toBeCloseTo(variant.spending,2)
+  for (const row of [proof.control,proof.item]) {
+    expect(row.oas).toBe(8900)
+    expect(row.ccb).toBe(0)
+    expect(row.postFireIncomeTaxable).toBe(0)
+    expect(row.netCash).toBeCloseTo(variant.spending,2)
+    if (variant.spending === 29000) expect(row.gis).toBeGreaterThan(0)
+  }
   await showProfessionalResults(page)
   const timeline = page.locator('.post-fire-timeline-row.income').getByRole('button')
   await (await prepareProfessionalTarget(timeline)).click()
   const detail = page.locator('.annual-sheet-detail:visible')
-  await expect(detail.getByRole('heading')).toContainText(locale.amount)
+  await expect(detail.getByRole('heading')).toContainText(variant.payment === 10000 ? locale.amount : locale.language === 'fr' ? '4 000,00' : '4,000.00')
   await expect(detail).toContainText(locale.exclusion)
   await expect(detail).toContainText(locale.assumption)
   await page.screenshot({path:info.outputPath(`tax-free-benefit-${locale.language}.png`),animations:'disabled'})

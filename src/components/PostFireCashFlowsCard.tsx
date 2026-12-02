@@ -57,7 +57,7 @@ export function PostFireCashFlowsCard({ result, inputs, onOpenAnnual }: {
           return <span className="post-fire-timeline-marker" key={value.age} style={{ left: `${x(value.age) / 6}%`, width: Number.isFinite(spacing) ? `min(8px, calc(${spacing}% - 1.5px))` : '8px' }} />
         })}</div>
         <span className="post-fire-timeline-total">{t('postFire.card.rowTotal', { count: row.occurrences.length, amount: cad(row.nominal) })}</span>
-        {onOpenAnnual && row.occurrences[0] && <Button variant="ghost" className="post-fire-timeline-open" type="button" aria-label={t('postFire.card.open', { name: row.item.name })} onClick={() => onOpenAnnual({ year: row.occurrences[0].year, rowId: `postFire${row.kind === 'income' ? 'Income' : 'Expense'}.${row.item.id}` })} />}
+        {onOpenAnnual && row.occurrences[0] && <Button variant="ghost" className="post-fire-timeline-open" type="button" data-annual-row={`postFire${row.kind === 'income' ? 'Income' : 'Expense'}.${row.item.id}`} aria-label={t('postFire.card.open', { name: row.item.name })} onClick={() => onOpenAnnual({ year: row.occurrences[0].year, rowId: `postFire${row.kind === 'income' ? 'Income' : 'Expense'}.${row.item.id}` })} />}
       </div>)}
       <div className="post-fire-timeline-axis" aria-hidden="true"><div ref={axisRef}>{labelTicks.map(age => <span key={age} style={{ left: `${x(age) / 6}%`, transform: age === inputs.fireAge ? 'none' : age === inputs.lifeExpectancy ? 'translateX(-100%)' : 'translateX(-50%)' }}>{age}</span>)}</div></div>
     </div>

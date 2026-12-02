@@ -24,12 +24,12 @@ function setup(plan = inputs) {
   return { result, model, row, at, explanation }
 }
 describe('PROD-12 E recorded annual cash flows', () => {
-  it('explains direct tax-free exclusions while real taxable withdrawals change GIS indirectly', () => {
+  it.each([{spending:35000,payment:10000,rrsp:28726,gis:0}, {spending:29000,payment:4000,rrsp:18302.55,gis:2404.27}])('explains tax-free benefit effects for $spending spending and $payment payment', ({spending,payment,rrsp,gis}) => {
     const base: Inputs = { ...DEFAULT_INPUTS, currentAge:70, fireAge:70, lifeExpectancy:71, annualSavings:0,
-      retirementSpending:35000, savingsSplit:{tfsa:1,rrsp:0,nonReg:0}, balances:{tfsa:0,rrsp:500000,nonReg:0},
+      retirementSpending:spending, savingsSplit:{tfsa:1,rrsp:0,nonReg:0}, balances:{tfsa:0,rrsp:500000,nonReg:0},
       nonRegBook:0, strategy:'rrspFirst', cppAnnualAt65:0, oasAnnualAt65:8900,
       partner:null, fhsa:null, lockedRetirement:null, postFireIncomes:[], postFireExpenses:[] }
-    const plan: Inputs = { ...base, postFireIncomes:[{...income,id:'tax-free',annualAmount:10000,schedule:{mode:'list',ages:[70]}}] }
+    const plan: Inputs = { ...base, postFireIncomes:[{...income,id:'tax-free',annualAmount:payment,schedule:{mode:'list',ages:[70]}}] }
     for (const inputs of [base,plan]) {
       assertLegacyInputs(inputs)
       expect(validateInputs(inputs).filter(issue => issue.severity === 'error')).toEqual([])
@@ -37,20 +37,22 @@ describe('PROD-12 E recorded annual cash flows', () => {
     const control = setup(base).result.rows[0]
     const { result, explanation } = setup(plan)
     const recorded = result.rows[0]
-    expect(control.withdrawals.rrsp).toBeCloseTo(28726, 2)
-    expect(control.gis).toBe(0)
+    expect(control.withdrawals.rrsp).toBeCloseTo(rrsp, 2)
+    expect(control.gis).toBeCloseTo(gis, 2)
     expect(recorded.withdrawals.rrsp).toBeCloseTo(7684.80, 2)
     expect(recorded.gis).toBeCloseTo(8415.20, 2)
-    expect(recorded.postFireIncome).toBe(10000)
+    expect(recorded.postFireIncome).toBe(payment)
     for (const row of [control,recorded]) {
+      expect(row.oas).toBe(8900)
+      expect(row.ccb).toBe(0)
       expect(row.postFireIncomeTaxable).toBe(0)
-      expect(row.netCash).toBeCloseTo(35000, 2)
+      expect(row.netCash).toBeCloseTo(spending, 2)
     }
     const detail = explanation('postFireIncome.tax-free',70)
     const translated = {
-      en:'Excluded from taxable income and OAS recovery, GIS and CCB income tests. Different taxable withdrawals may indirectly change modeled benefit eligibility or recovery.',
-      fr:'Exclu du revenu imposable et des tests de revenu pour la récupération de la SV, le SRG et l’ACE. Des retraits imposables différents peuvent modifier indirectement l’admissibilité ou la récupération dans le modèle.',
-      zh:'不计入应税收入及 OAS 回收、GIS 和 CCB 的收入审查。应税提款变化可能间接影响模型中的福利资格或回收额。',
+      en:'Excluded from taxable income and OAS recovery, GIS and CCB income tests. Different taxable withdrawals may indirectly change modeled benefit eligibility, payment amounts or recovery.',
+      fr:'Exclu du revenu imposable et des tests de revenu pour la récupération de la SV, le SRG et l’ACE. Des retraits imposables différents peuvent modifier indirectement l’admissibilité, les montants des prestations ou la récupération dans le modèle.',
+      zh:'不计入应税收入及 OAS 回收、GIS 和 CCB 的收入审查。应税提款变化可能间接影响模型中的福利资格、发放金额或回收额。',
     }
     for (const [language, sentence] of Object.entries(translated)) {
       expect(annualSheetText(detail.summary!,language)).toContain(sentence)
