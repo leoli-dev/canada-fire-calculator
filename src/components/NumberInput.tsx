@@ -140,8 +140,9 @@ export function NumberInput(props: {
         edited.current = true
         const el = e.target
         const before = el.value.slice(0, el.selectionStart ?? el.value.length)
-        caretUnits.current = sanitize(before, lang).length
-        const raw = props.preserveInvalidDraft && /[a-z]/i.test(el.value) ? el.value : sanitize(el.value, lang)
+        const preserveText = props.preserveInvalidDraft && /[a-z]/i.test(el.value)
+        caretUnits.current = preserveText ? null : sanitize(before, lang).length
+        const raw = preserveText ? el.value : sanitize(el.value, lang)
         setText(raw)
         const handledAsDraft = props.onDraftChange?.(raw) === true
         if (!handledAsDraft && raw !== '' && raw !== '-') commit(raw)
@@ -151,8 +152,9 @@ export function NumberInput(props: {
         e.preventDefault()
         const step = props.step ?? 1
         const next = (props.value ?? 0) + (e.key === 'ArrowUp' ? step : -step)
+        if (!Number.isFinite(next)) return
         setText(toRaw(next))
-        props.onChange(next)
+        if (props.onDraftChange?.(toRaw(next)) !== true) props.onChange(next)
       }}
     />
   )

@@ -660,7 +660,7 @@ test('final review replaces the redundant assumption page without overwriting co
 
 test('professional mode runs its full immediate-results UI flow', async ({ page }) => {
   await chooseMode(page, 'professional')
-  await expect(page.locator('.input-form .professional-group')).toHaveCount(7)
+  await expect(page.locator('.input-form .professional-group')).toHaveCount(8)
   const field = (label: string) => page.locator('label.field').filter({ hasText: label }).locator('input, select').first()
   await (await prepareProfessionalTarget(field('Current age'))).fill('40')
   await (await prepareProfessionalTarget(field('Target FIRE age'))).fill('55')

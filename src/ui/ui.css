@@ -111,3 +111,10 @@
     outline: 2px solid Highlight; outline-offset: 2px;
   }
 }
+.ui-switch[type='checkbox'] { appearance: none; cursor: pointer; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; margin: 0; border: 0; border-radius: var(--r-control); background: transparent; position: relative; }
+.ui-switch::before { content: ''; position: absolute; width: 36px; height: 20px; left: 4px; top: 12px; border-radius: var(--r-pill); background: var(--ink-3); }
+.ui-switch::after { content: ''; position: absolute; width: 16px; height: 16px; left: 6px; top: 14px; border-radius: var(--r-pill); background: var(--surface); transition: transform var(--dur-fast) var(--ease-out); }
+.ui-switch:checked::before { background: var(--accent); }
+.ui-switch:checked::after { transform: translateX(16px); }
+.ui-switch:disabled { opacity: .45; cursor: default; }
+@media (forced-colors: active) { .ui-switch::before { border: 1px solid ButtonText; } .ui-switch:checked::before { background: Highlight; } .ui-switch::after { background: ButtonText; } }

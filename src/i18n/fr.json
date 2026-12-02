@@ -67,7 +67,8 @@
       "estimates_one": "{{count}} estimation",
       "estimates_other": "{{count}} estimations",
       "needsReview": "À vérifier",
-      "none": "Aucun"
+      "none": "Aucun",
+      "postFire": "Flux supplémentaires après FIRE"
     },
     "annual": {
       "view": "Vue annuelle",
@@ -2044,7 +2045,71 @@
       "annual": "Les tableaux annuels et exports sont indisponibles pour les plans avec des flux après FIRE tant que leur détail n’est pas mis à jour. La projection inclut ces montants.",
       "comparison": "La comparaison est indisponible car les flux supplémentaires d’un plan doivent être corrigés. Vous pouvez restaurer un plan cohérent.",
       "summary": "Le montant des dépenses correspond au coût de la vie annuel. Les dépenses après FIRE s’y ajoutent. La projection inclut les revenus et dépenses supplémentaires."
-    }
+    },
+    "income": {
+      "title": "Revenus supplémentaires après FIRE"
+    },
+    "expense": {
+      "title": "Dépenses supplémentaires après FIRE"
+    },
+    "default": {
+      "income": "Revenu supplémentaire {{n}}",
+      "expense": "Dépense supplémentaire {{n}}"
+    },
+    "field": {
+      "name": "Nom",
+      "owner": "Appartient à",
+      "ownerHint": "Les âges sont ceux de cette personne",
+      "amountNominal": "Montant par année (nominal)",
+      "amountReal": "Montant par année (dollars d’aujourd’hui)",
+      "years": "Années de réception ou de paiement",
+      "indexed": "Indexé à l’inflation",
+      "indexedHelp": "Activé, le montant est en dollars d’aujourd’hui et suit l’inflation. Les prestations d’assurance et les rentes fixes versent souvent un montant qui ne change pas, d’où la valeur par défaut désactivée.",
+      "taxable": "Compter comme revenu imposable",
+      "taxableHelp": "Imposé comme revenu ordinaire. Peut augmenter l’impôt, déclencher l’impôt de récupération de la SV ou réduire le SRG."
+    },
+    "schedule": {
+      "range": "Intervalle",
+      "list": "Liste d’âges",
+      "from": "Dès",
+      "to": "Jusqu’à",
+      "every": "Tous les",
+      "addAges": "Ajouter des âges",
+      "preview": "{{n}} fois : de {{first}} à {{last}} ans{{cadence}} ({{firstYear}} à {{lastYear}})",
+      "cadence": ", tous les {{n}} ans",
+      "empty": "Aucune année entre FIRE et la dernière année du plan.",
+      "yearly": ", chaque année",
+      "ownerUnresolved": "Choisissez une personne du plan pour voir les dates et les occurrences.",
+      "previewInWindow": "Dans le plan : {{n}} fois, de {{first}} à {{last}} ans{{cadence}} ({{firstYear}} à {{lastYear}})"
+    },
+    "add": {
+      "income": "Ajouter un revenu",
+      "expense": "Ajouter une dépense"
+    },
+    "groupSummary": "{{incomes}} revenus · {{expenses}} dépenses",
+    "ages": "ans",
+    "years": "ans",
+    "removeAge": "Supprimer l’âge {{age}}",
+    "removeItem": "Supprimer {{name}}",
+    "remove": "Supprimer",
+    "done": "Terminer",
+    "cancel": "Annuler",
+    "unnamed": "Élément sans nom",
+    "needsFix": "À modifier",
+    "summary": "{{amount}} par année · {{ages}} · {{n}} fois",
+    "ageRange": "de {{first}} à {{last}} ans",
+    "indexed": "Indexé à l’inflation",
+    "fixed": "Montant fixe",
+    "taxable": "Imposable",
+    "notTaxable": "Non imposable",
+    "limit": "Au plus 20 éléments par type.",
+    "canonicalNotice": "Ce plan contient des flux supplémentaires après FIRE. Le registre canonique ne les prend pas encore en charge. Si vous l’activez, les résultats s’arrêteront à la première année.",
+    "invalidDraft": "Entrez un nombre avant de terminer.",
+    "invalidAges": "Entrez des âges numériques séparés par des espaces ou des virgules.",
+    "edit": "Modifier",
+    "editItem": "Modifier {{name}}",
+    "confirmRemove": "Supprimer cet élément enregistré du plan?",
+    "summaryRecorded": "{{amount}} par année · âges saisis : {{ages}}"
   },
   "valPostFireBeforeFire_self": "L’âge {{age}} précède votre âge à l’année FIRE ({{fireAge}} ans).",
   "valPostFireAfterHorizon_self": "L’âge {{age}} dépasse votre âge à la dernière année du plan ({{maxAge}} ans).",

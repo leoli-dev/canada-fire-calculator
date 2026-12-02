@@ -2,6 +2,11 @@ import { Children, cloneElement, createContext, createElement, forwardRef, isVal
 import type { ButtonHTMLAttributes, DetailsHTMLAttributes, HTMLAttributes, LabelHTMLAttributes, ReactElement, ReactNode, RefObject, SelectHTMLAttributes } from 'react'
 import './ui.css'
 
+export const Switch = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Switch(props, ref) {
+  const [checked, setChecked] = useState(!!props.defaultChecked)
+  return <input {...props} ref={ref} type="checkbox" role="switch" aria-checked={props.checked ?? checked} onChange={event => { setChecked(event.target.checked); props.onChange?.(event) }} className={['ui-switch', props.className].filter(Boolean).join(' ')} />
+})
+
 const classes = (...values: (string | undefined | false)[]) => values.filter(Boolean).join(' ')
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'; size?: 'md' | 'sm'; loading?: boolean }
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = 'secondary', size = 'md', loading, disabled, className, children, type = 'button', ...props }, ref) {

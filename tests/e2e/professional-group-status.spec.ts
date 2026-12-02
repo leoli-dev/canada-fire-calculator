@@ -14,7 +14,7 @@ for (const [language, locale] of [['EN', 'en'], ['FR', 'fr'], ['中文', 'zh']])
   await page.addInitScript(value => localStorage.setItem('fire-inputs', JSON.stringify(value)), plan)
   await page.goto('/')
   await chooseLanguage(page, language)
-  const labels = [copy.profile, copy.ui.professional.saving, copy.accounts, copy.ui.professional.housing, copy.ui.professional.benefits, copy.ui.professional.tax, copy.ui.professional.advanced]
+  const labels = [copy.profile, copy.ui.professional.saving, copy.accounts, copy.ui.professional.housing, copy.ui.professional.benefits, copy.ui.professional.postFire, copy.ui.professional.tax, copy.ui.professional.advanced]
   for (const [index, label] of labels.entries()) {
     const group = page.locator('.professional-group').nth(index)
     await expect(group.locator(':scope > summary > span')).toHaveText(label)

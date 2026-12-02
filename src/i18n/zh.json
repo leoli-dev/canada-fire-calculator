@@ -67,7 +67,8 @@
       "estimates_one": "{{count}} 项估算",
       "estimates_other": "{{count}} 项估算",
       "needsReview": "待核对",
-      "none": "无"
+      "none": "无",
+      "postFire": "FIRE 后额外收支"
     },
     "annual": {
       "view": "年度视图",
@@ -2044,7 +2045,71 @@
       "annual": "逐年明细和导出暂未支持 FIRE 后额外收支的分项展示，暂不提供。投影计算已包含这些金额。",
       "comparison": "存档中的额外收支需要修正，暂不提供情景比较。可恢复内容一致的计划。",
       "summary": "支出数值为每年生活费，FIRE 后额外支出在其基础上另加。投影计算已包含额外收入和支出。"
-    }
+    },
+    "income": {
+      "title": "FIRE 后额外收入"
+    },
+    "expense": {
+      "title": "FIRE 后额外支出"
+    },
+    "default": {
+      "income": "额外收入 {{n}}",
+      "expense": "额外支出 {{n}}"
+    },
+    "field": {
+      "name": "名称",
+      "owner": "归属人",
+      "ownerHint": "领取或支付年龄按此人年龄计算",
+      "amountNominal": "每年金额（名义）",
+      "amountReal": "每年金额（今天的钱）",
+      "years": "领取或支付年份",
+      "indexed": "随通胀调整",
+      "indexedHelp": "打开后，填的是今天的购买力，以后每年按通胀上调。保险生存金、定额年金的合同金额通常写死不涨，所以默认关闭。",
+      "taxable": "计入应税收入",
+      "taxableHelp": "按普通收入计税，会提高当年的税，也可能触发 OAS 回收、减少 GIS。"
+    },
+    "schedule": {
+      "range": "按区间",
+      "list": "逐个列出",
+      "from": "起始年龄",
+      "to": "结束年龄",
+      "every": "每隔",
+      "addAges": "添加年龄",
+      "preview": "共 {{n}} 次：{{first}} 至 {{last}} 岁{{cadence}}（{{firstYear}} 至 {{lastYear}} 年）",
+      "cadence": "，每隔 {{n}} 年",
+      "empty": "没有落在 FIRE 至寿命之间的年份。",
+      "yearly": "，每年",
+      "ownerUnresolved": "请选择计划中的归属人，再查看发生年份与次数。",
+      "previewInWindow": "计划内共 {{n}} 次：{{first}} 至 {{last}} 岁{{cadence}}（{{firstYear}} 至 {{lastYear}} 年）"
+    },
+    "add": {
+      "income": "添加一笔收入",
+      "expense": "添加一笔支出"
+    },
+    "groupSummary": "{{incomes}} 笔收入 · {{expenses}} 笔支出",
+    "ages": "岁",
+    "years": "年",
+    "removeAge": "删除 {{age}} 岁",
+    "removeItem": "删除 {{name}}",
+    "remove": "删除",
+    "done": "完成",
+    "cancel": "取消",
+    "unnamed": "未命名条目",
+    "needsFix": "需修改",
+    "summary": "每年 {{amount}} · {{ages}} · 共 {{n}} 次",
+    "ageRange": "{{first}} 至 {{last}} 岁",
+    "indexed": "随通胀",
+    "fixed": "金额固定",
+    "taxable": "计税",
+    "notTaxable": "不计税",
+    "limit": "每类最多 20 条。",
+    "canonicalNotice": "这份计划有 FIRE 后额外收支，规范账本暂不支持，打开后结果会停在第一年。",
+    "invalidDraft": "请填写数字后再完成。",
+    "invalidAges": "请填写年龄数字，用空格或逗号分隔。",
+    "edit": "编辑",
+    "editItem": "编辑 {{name}}",
+    "confirmRemove": "要从计划中删除这笔已保存的收支吗？",
+    "summaryRecorded": "每年 {{amount}} · 已填写年龄：{{ages}}"
   },
   "valPostFireBeforeFire_self": "{{age}} 岁早于 FIRE 那年（本人 {{fireAge}} 岁）。FIRE 后额外收支只能从 FIRE 那年开始。",
   "valPostFireAfterHorizon_self": "{{age}} 岁晚于计划的最后一年（本人 {{maxAge}} 岁）。",
