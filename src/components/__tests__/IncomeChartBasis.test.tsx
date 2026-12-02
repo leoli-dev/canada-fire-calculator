@@ -14,17 +14,23 @@ const inputs: Inputs = { ...DEFAULT_INPUTS, currentAge: 41, fireAge: 55, lifeExp
 
 it('switches the shared money basis from the income chart heading', async () => {
   await setLanguage('en')
-  useStore.getState().setDisplayMode('real')
-  render(<IncomeChart result={runProjection(inputs)} fireAge={55} inflation={.021} />)
+  render(<IncomeChart result={runProjection(inputs)} fireAge={55} basis={{ inflation: .021, currentAge: 41 }} />)
   const group = screen.getByTestId('income-chart-basis')
   const today = screen.getByRole('button', { name: "Today's dollars" })
   const nominal = screen.getByRole('button', { name: 'With inflation' })
   expect(group.getAttribute('aria-label')).toBe('Amount display')
   expect(today.getAttribute('aria-pressed')).toBe('true')
-  expect(document.querySelector('.chart-currency')?.textContent).toContain("today's purchasing power")
+  expect(document.querySelector('.chart-currency')?.textContent).toContain("today's dollars")
 
   await userEvent.click(nominal)
   expect(useStore.getState().displayMode).toBe('nominal')
   expect(nominal.getAttribute('aria-pressed')).toBe('true')
-  expect(document.querySelector('.chart-currency')?.textContent).toContain('2.1% inflation')
+  expect(document.querySelector('.chart-currency')?.textContent).toContain('2.1% annual inflation')
+})
+
+it('states the configured inflation rate in the reader locale', async () => {
+  await setLanguage('fr')
+  useStore.getState().setDisplayMode('nominal')
+  render(<IncomeChart result={runProjection(inputs)} fireAge={55} basis={{ inflation: .0725, currentAge: 41 }} />)
+  expect(document.querySelector('.chart-currency')?.textContent?.replace(/\s/g, ' ')).toContain('7,25 % par an')
 })

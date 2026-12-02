@@ -6,6 +6,7 @@ import { runProjection, type Inputs, type PostFireIncome } from '../../engine'
 import { incomeChartData, postFireDisplayAmount, postFireTimeline } from '../../postFireResults'
 import { PostFireCashFlowsCard } from '../PostFireCashFlowsCard'
 import { IncomeChart } from '../IncomeChart'
+const BASIS = { inflation: .021, currentAge: 41 }
 import { TaxChart } from '../TaxChart'
 import { YearTable } from '../YearTable'
 import { setLanguage } from '../../i18n'
@@ -53,7 +54,7 @@ it('keeps zero entries accessible without advertising positive series or expense
   await setLanguage('en')
   const plan = { ...inputs, postFireIncomes: [{ ...item, annualAmount: 0 }] }
   const result = project(plan)
-  render(<><PostFireCashFlowsCard result={result} inputs={plan} /><IncomeChart result={result} fireAge={55} /></>)
+  render(<><PostFireCashFlowsCard result={result} inputs={plan} /><IncomeChart result={result} fireAge={55} basis={BASIS} /></>)
   expect(screen.getByRole('table', { hidden: true }).textContent).toContain('60, 64')
   expect(document.querySelectorAll('.post-fire-timeline-marker')).toHaveLength(2)
   expect(document.querySelector('[data-series="postFireIncome"]')).toBeNull()
@@ -65,7 +66,7 @@ it('keeps fractional actual flows and positive tax attribution visible', () => {
   const point = incomeChartData(result).find(row => row.age === 60)!
   expect(point.postFireIncome).toBeGreaterThan(0)
   expect(point.postFireExpense).toBeLessThan(0)
-  render(<><IncomeChart result={result} fireAge={55} /><TaxChart result={result} inputs={plan} /></>)
+  render(<><IncomeChart result={result} fireAge={55} basis={BASIS} /><TaxChart result={result} inputs={plan} /></>)
   expect(document.querySelectorAll('[data-series="postFireIncome"]')).toHaveLength(2)
   expect(document.querySelector('[data-series="postFireExpense"]')).toBeTruthy()
 })
@@ -113,7 +114,7 @@ it.each([
   const plan = { ...inputs, postFireIncomes: Array.from({ length: count }, (_, index) => ({ ...item, id: `count${index}`,
     schedule: { mode: 'list' as const, ages: count === 1 ? [60] : [60, 64] } })) }
   const result = project(plan)
-  const { container } = render(<><PostFireCashFlowsCard result={result} inputs={plan} /><IncomeChart result={result} fireAge={55} /></>)
+  const { container } = render(<><PostFireCashFlowsCard result={result} inputs={plan} /><IncomeChart result={result} fireAge={55} basis={BASIS} /></>)
   expect(container.querySelector('.post-fire-results .chart-heading > span')?.textContent).toBe(heading)
   expect(container.querySelector('.post-fire-timeline-total')?.textContent).toContain(total)
   expect(container.textContent).toContain(summary)

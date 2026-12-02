@@ -26,11 +26,11 @@ import { Button, Segmented } from '../ui'
 export function IncomeChart(props: {
   result: ProjectionResult
   fireAge: number
-  scale?: (age: number) => number
-  inflation?: number
+  /** Real values are today's dollars; the nominal view grows them from currentAge at this rate. */
+  basis: { inflation: number; currentAge: number }
   itemNames?: Record<string, string>
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const COLORS = useChartColors()
   const id = useId().replace(/:/g, '')
   const [plotWidth, setPlotWidth] = useState(0)
@@ -38,9 +38,12 @@ export function IncomeChart(props: {
   const cad = useCad()
   const detailCad = useCadDetail()
   const cadTick = useCadCompact()
-  const k = props.scale ?? (() => 1)
   const displayMode = useStore(s => s.displayMode)
   const setDisplayMode = useStore(s => s.setDisplayMode)
+  const { inflation, currentAge } = props.basis
+  // The data and the note below the chart read the same basis, so they cannot disagree.
+  const k = displayMode === 'nominal' ? (age: number) => (1 + inflation) ** (age - currentAge) : () => 1
+  const rate = new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 2 }).format(inflation)
   const data = incomeChartData(props.result, k)
 
   const hasPostFireIncome = data.some(d => d.postFireIncome > 0)
@@ -175,9 +178,7 @@ export function IncomeChart(props: {
         </ComposedChart>
       </ResponsiveContainer>
       </div>
-      <p className="chart-currency">{displayMode === 'nominal'
-        ? t('ui.results.basisNominalNote', { pct: ((props.inflation ?? 0.021) * 100).toFixed(1) })
-        : t('ui.results.basisRealNote')}</p>
+      <p className="chart-currency">{displayMode === 'nominal' ? t('ui.results.basisNominalNote', { rate }) : t('ui.results.basisRealNote')}</p>
       <p className="hint"><Jargon text={t('incomeChartNote')} /></p>
       {hasPostFireExpense && <p className="hint">{t('postFire.chartNote')}</p>}
     </div>

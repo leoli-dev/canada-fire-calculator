@@ -107,7 +107,7 @@ export default function App() {
   // Input editing must leave the existing conclusion available, even after the results were scrolled.
   useEffect(() => {
     if (professional && window.matchMedia('(min-width: 1100px)').matches) document.getElementById('results')?.scrollTo({ top: 0 })
-  }, [inputRevision, professional, displayMode])
+  }, [inputRevision, professional])
   const showGuidedResults = entryMode === 'guided' && guidedView === 'results' && resultRevision === inputRevision && !sharedFieldsPending
   const nonRegMeta = useStore(s => s.answerMeta['balances.nonReg'])
   const nonRegAbsent = nonRegMeta?.status === 'notApplicable' && nonRegMeta.origin === 'user'
@@ -279,7 +279,7 @@ export default function App() {
             </p>
           )}
           </ResultSection>
-          <ResultSection id="income"><IncomeChart result={result} fireAge={inputs.fireAge} scale={scale} inflation={inflation} itemNames={Object.fromEntries([
+          <ResultSection id="income"><IncomeChart result={result} fireAge={inputs.fireAge} basis={{ inflation, currentAge: inputs.currentAge }} itemNames={Object.fromEntries([
             ...(inputs.postFireIncomes ?? []).map(item => [`income.${item.id}`, item.name]),
             ...(inputs.postFireExpenses ?? []).map(item => [`expense.${item.id}`, item.name]),
           ])} /><PostFireCashFlowsCard result={result} inputs={inputs} onOpenAnnual={destination => setAnnualToken({ revision: inputRevision, result: selected, entryMode, destination })} /></ResultSection>

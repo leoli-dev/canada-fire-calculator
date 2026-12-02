@@ -5,6 +5,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { DEFAULT_INPUTS, useStore } from '../../store'
 import { runProjection, type Inputs, type PostFireIncome } from '../../engine'
 import { IncomeChart } from '../IncomeChart'
+const BASIS = { inflation: .021, currentAge: 41 }
 import { TaxChart } from '../TaxChart'
 import { YearTable } from '../YearTable'
 import { ScenarioCard } from '../ScenarioCard'
@@ -24,7 +25,7 @@ it.each(['en', 'fr', 'zh'])('renders reconciled result breakdowns in %s', async 
   await setLanguage(language)
   const cash = { ...inputs, postFireIncomes: [item], postFireExpenses: [{ ...item, annualAmount: 10000 }] }
   const result = runProjection(cash)
-  render(<><IncomeChart result={result} fireAge={60} /><TaxChart result={runProjection({ ...cash, postFireIncomes: [{ ...item, taxable: true }] })} inputs={cash} /><YearTable result={result} inputs={cash} /></>)
+  render(<><IncomeChart result={result} fireAge={60} basis={BASIS} /><TaxChart result={runProjection({ ...cash, postFireIncomes: [{ ...item, taxable: true }] })} inputs={cash} /><YearTable result={result} inputs={cash} /></>)
   for (const surface of ['income', 'tax', 'annual']) expect(screen.queryByTestId(`post-fire-pending-${surface}`)).toBeNull()
   expect(screen.getByRole('table', { hidden: true })).toBeTruthy()
   expect(document.querySelector('[data-series="postFireIncome"]')).toBeTruthy()
@@ -48,7 +49,7 @@ it('renders expense-only surplus without labelling all pension cash as spending 
   expect(result.rows[0].annualDetails!.spendingTarget! + result.rows[0].tax - (before.annualDetails!.spendingTarget! + before.tax)).toBeCloseTo(10000, 6)
   expect(result.rows[0].annualDetails!.spendingTarget! + result.rows[0].tax).toBeLessThan(100000)
   expect(result.rows[0].netCash).toBeGreaterThan(60000)
-  render(<IncomeChart result={result} fireAge={60} />)
+  render(<IncomeChart result={result} fireAge={60} basis={BASIS} />)
   expect(screen.queryByTestId('post-fire-pending-income')).toBeNull()
   expect(incomeChartData(result)[0].need).toBe(Math.round(60000 + result.rows[0].tax))
 })
