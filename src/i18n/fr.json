@@ -2078,7 +2078,9 @@
       "preview": "{{n}} fois : de {{first}} à {{last}} ans{{cadence}} ({{firstYear}} à {{lastYear}})",
       "cadence": ", tous les {{n}} ans",
       "empty": "Aucune année entre FIRE et la dernière année du plan.",
-      "yearly": ", chaque année"
+      "yearly": ", chaque année",
+      "ownerUnresolved": "Choisissez une personne du plan pour voir les dates et les occurrences.",
+      "previewInWindow": "Dans le plan : {{n}} fois, de {{first}} à {{last}} ans{{cadence}} ({{firstYear}} à {{lastYear}})"
     },
     "add": {
       "income": "Ajouter un revenu",
@@ -2106,7 +2108,8 @@
     "invalidAges": "Entrez des âges numériques séparés par des espaces ou des virgules.",
     "edit": "Modifier",
     "editItem": "Modifier {{name}}",
-    "confirmRemove": "Supprimer cet élément enregistré du plan?"
+    "confirmRemove": "Supprimer cet élément enregistré du plan?",
+    "summaryRecorded": "{{amount}} par année · âges saisis : {{ages}}"
   },
   "valPostFireBeforeFire_self": "L’âge {{age}} précède votre âge à l’année FIRE ({{fireAge}} ans).",
   "valPostFireAfterHorizon_self": "L’âge {{age}} dépasse votre âge à la dernière année du plan ({{maxAge}} ans).",

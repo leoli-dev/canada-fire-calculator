@@ -2069,7 +2069,9 @@
       "preview": "{{n}} times: ages {{first}} to {{last}}{{cadence}} ({{firstYear}} to {{lastYear}})",
       "cadence": ", every {{n}} years",
       "empty": "No years fall between FIRE and the plan’s last year.",
-      "yearly": ", yearly"
+      "yearly": ", yearly",
+      "ownerUnresolved": "Choose an owner in the plan to see dates and occurrences.",
+      "previewInWindow": "In the plan: {{n}} times, ages {{first}} to {{last}}{{cadence}} ({{firstYear}} to {{lastYear}})"
     },
     "add": {
       "income": "Add income",
@@ -2097,7 +2099,8 @@
     "invalidAges": "Enter ages as numbers separated by spaces or commas.",
     "edit": "Edit",
     "editItem": "Edit {{name}}",
-    "confirmRemove": "Remove this saved item from the plan?"
+    "confirmRemove": "Remove this saved item from the plan?",
+    "summaryRecorded": "{{amount}} per year · entered ages: {{ages}}"
   },
   "valPostFireBeforeFire_self": "Age {{age}} is before your age in the FIRE year ({{fireAge}}).",
   "valPostFireAfterHorizon_self": "Age {{age}} is after your age in the plan’s last year ({{maxAge}}).",

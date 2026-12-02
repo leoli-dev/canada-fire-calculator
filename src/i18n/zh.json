@@ -2078,7 +2078,9 @@
       "preview": "共 {{n}} 次：{{first}} 至 {{last}} 岁{{cadence}}（{{firstYear}} 至 {{lastYear}} 年）",
       "cadence": "，每隔 {{n}} 年",
       "empty": "没有落在 FIRE 至寿命之间的年份。",
-      "yearly": "，每年"
+      "yearly": "，每年",
+      "ownerUnresolved": "请选择计划中的归属人，再查看发生年份与次数。",
+      "previewInWindow": "计划内共 {{n}} 次：{{first}} 至 {{last}} 岁{{cadence}}（{{firstYear}} 至 {{lastYear}} 年）"
     },
     "add": {
       "income": "添加一笔收入",
@@ -2106,7 +2108,8 @@
     "invalidAges": "请填写年龄数字，用空格或逗号分隔。",
     "edit": "编辑",
     "editItem": "编辑 {{name}}",
-    "confirmRemove": "要从计划中删除这笔已保存的收支吗？"
+    "confirmRemove": "要从计划中删除这笔已保存的收支吗？",
+    "summaryRecorded": "每年 {{amount}} · 已填写年龄：{{ages}}"
   },
   "valPostFireBeforeFire_self": "{{age}} 岁早于 FIRE 那年（本人 {{fireAge}} 岁）。FIRE 后额外收支只能从 FIRE 那年开始。",
   "valPostFireAfterHorizon_self": "{{age}} 岁晚于计划的最后一年（本人 {{maxAge}} 岁）。",

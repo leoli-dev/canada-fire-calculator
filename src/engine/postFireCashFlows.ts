@@ -12,13 +12,25 @@ export const hasPostFireCashFlows = (inputs?: Inputs | null): boolean =>
 export const hasPostFireAmounts = (inputs?: Inputs | null): boolean =>
   [...(inputs?.postFireIncomes ?? []), ...(inputs?.postFireExpenses ?? [])].some(item => item.annualAmount > 0)
 
+/** Lifetime reservations are persisted by the store outside reversible plan lists.
+ * Draw once, then probe at most reserved.size + 1 consecutive payloads. */
+export function allocatePostFireId(kind: 'pfi' | 'pfe', inputs: Inputs, reserved: readonly string[] = []): string {
+  const existing = new Set([...reserved, ...(inputs.postFireIncomes ?? []).map(item => item.id), ...(inputs.postFireExpenses ?? []).map(item => item.id)])
+  const bytes = crypto.getRandomValues(new Uint8Array(8))
+  const start = parseInt(Array.from(bytes, byte => (byte % 36).toString(36)).join(''), 36)
+  const space = 36 ** 8
+  if (existing.size >= space) throw new Error('Post-FIRE identity space exhausted')
+  for (let attempt = 0; attempt <= existing.size; attempt++) {
+    const id = `${kind}_${((start + attempt) % space).toString(36).padStart(8, '0')}`
+    if (!existing.has(id)) return id
+  }
+  throw new Error('Post-FIRE identity reservation exhausted')
+}
+
+const standaloneIds = new Set<string>()
 function newId(kind: 'pfi' | 'pfe', inputs: Inputs): string {
-  const existing = new Set([...(inputs.postFireIncomes ?? []), ...(inputs.postFireExpenses ?? [])].map(item => item.id))
-  let id: string
-  do {
-    const bytes = crypto.getRandomValues(new Uint8Array(8))
-    id = `${kind}_${Array.from(bytes, byte => (byte % 36).toString(36)).join('')}`
-  } while (existing.has(id))
+  const id = allocatePostFireId(kind, inputs, [...standaloneIds])
+  standaloneIds.add(id)
   return id
 }
 
@@ -29,12 +41,12 @@ export function defaultPostFireSchedule(inputs: Inputs, owner: Item['owner'] = '
 }
 
 /** The caller supplies the localized name, keeping the engine independent of i18n. */
-export function createPostFireIncome(inputs: Inputs, name: string): PostFireIncome {
-  return { ...POST_FIRE_DEFAULTS, id: newId('pfi', inputs), name,
+export function createPostFireIncome(inputs: Inputs, name: string, id = newId('pfi', inputs)): PostFireIncome {
+  return { ...POST_FIRE_DEFAULTS, id, name,
     schedule: defaultPostFireSchedule(inputs) }
 }
-export function createPostFireExpense(inputs: Inputs, name: string): PostFireExpense {
-  return { id: newId('pfe', inputs), name,
+export function createPostFireExpense(inputs: Inputs, name: string, id = newId('pfe', inputs)): PostFireExpense {
+  return { id, name,
     owner: POST_FIRE_DEFAULTS.owner, annualAmount: POST_FIRE_DEFAULTS.annualAmount, schedule: defaultPostFireSchedule(inputs) }
 }
 

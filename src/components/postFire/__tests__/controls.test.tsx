@@ -43,7 +43,7 @@ it('accepts Enter, comma, space and bulk paste, sorts and deduplicates, and dele
 function CardDemo({ partnerOwner = false, density = 'professional' }: { partnerOwner?: boolean; density?: 'guided' | 'professional' }) {
   const [item, setItem] = useState<PostFireItem>({ id: 'old:contract', name: 'Contract', owner: partnerOwner ? 'partner' : 'self', annualAmount: 100, indexedToInflation: false, taxable: true, schedule: { mode: 'range', fromAge: DEFAULT_INPUTS.fireAge, toAge: DEFAULT_INPUTS.fireAge + 4, everyYears: 1 } })
   const [editing, setEditing] = useState(false)
-  return <PostFireItemCard kind="income" item={item} index={0} editing={editing} density={density} issues={validatePostFireCashFlows({ ...DEFAULT_INPUTS, partner: null, postFireIncomes: [item as never] })} household={{ hasPartner: false, selfFireAge: DEFAULT_INPUTS.fireAge, selfMaxAge: DEFAULT_INPUTS.lifeExpectancy, partnerFireAge: null, partnerMaxAge: null }} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} onChange={setItem} onRemove={() => {}} />
+  return <PostFireItemCard kind="income" item={item} index={0} editing={editing} density={density} issues={validatePostFireCashFlows({ ...DEFAULT_INPUTS, partner: null, postFireIncomes: [item as never] })} household={{ hasPartner: false, selfFireAge: DEFAULT_INPUTS.fireAge, selfMaxAge: DEFAULT_INPUTS.lifeExpectancy, partnerFireAge: null, partnerMaxAge: null, selfCurrentAge: DEFAULT_INPUTS.currentAge, partnerCurrentAge: null, baseYear: 2026 }} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} onChange={setItem} onRemove={() => {}} />
 }
 for (const density of ['guided', 'professional'] as const) it(`${density} card focuses name, cancels to snapshot, disables invalid Done, and returns focus`, async () => {
   render(<CardDemo density={density} />)
@@ -55,7 +55,7 @@ for (const density of ['guided', 'professional'] as const) it(`${density} card f
   await user.clear(name)
   expect((screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement).disabled).toBe(true)
   await user.click(screen.getByRole('button', { name: 'Cancel' }))
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Contract' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Contract' }))
   await user.click(screen.getByRole('button', { name: 'Contract' }))
   expect((screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toBe('Contract')
 })

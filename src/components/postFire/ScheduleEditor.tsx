@@ -14,10 +14,11 @@ export function convertSchedule(schedule: PostFireSchedule, mode: PostFireSchedu
   return { mode, fromAge: ages[0] ?? minAge, toAge: ages.at(-1) ?? minAge, everyYears: step }
 }
 
-export function SchedulePreview({ schedule, minAge, maxAge, currentAge, baseYear }: { schedule: PostFireSchedule; minAge: number; maxAge: number; currentAge: number; baseYear: number }) {
+export function SchedulePreview({ schedule, minAge, maxAge, currentAge, baseYear, inWindow = false }: { schedule: PostFireSchedule; minAge: number; maxAge: number; currentAge: number | null; baseYear: number; inWindow?: boolean }) {
   const { t } = useTranslation()
-  const ages = scheduledAges(schedule).filter(age => age >= minAge && age <= maxAge)
-  return <div className="post-fire-preview"><p>{ages.length ? t('postFire.schedule.preview', { n: ages.length, first: ages[0], last: ages.at(-1), firstYear: baseYear + ages[0] - currentAge, lastYear: baseYear + ages[ages.length - 1] - currentAge, cadence: schedule.mode === 'range' ? t(schedule.everyYears === 1 ? 'postFire.schedule.yearly' : 'postFire.schedule.cadence', { n: schedule.everyYears }) : '' }) : t('postFire.schedule.empty')}</p><div className="post-fire-age-bar" aria-hidden="true">{ages.map(age => <i key={age} style={{ left: `${100 * (age - minAge) / Math.max(1, maxAge - minAge)}%` }} />)}</div></div>
+  if (currentAge === null) return <p className="post-fire-preview">{t('postFire.schedule.ownerUnresolved')}</p>
+  const ages = scheduledAges(schedule).filter(age => Number.isInteger(age - currentAge) && age >= minAge && age <= Math.min(maxAge, currentAge + 120))
+  return <div className="post-fire-preview"><p>{ages.length ? t(inWindow ? 'postFire.schedule.previewInWindow' : 'postFire.schedule.preview', { n: ages.length, first: ages[0], last: ages.at(-1), firstYear: baseYear + ages[0] - currentAge, lastYear: baseYear + ages[ages.length - 1] - currentAge, cadence: schedule.mode === 'range' ? t(schedule.everyYears === 1 ? 'postFire.schedule.yearly' : 'postFire.schedule.cadence', { n: schedule.everyYears }) : '' }) : t('postFire.schedule.empty')}</p><div className="post-fire-age-bar" aria-hidden="true">{ages.map(age => <i key={age} style={{ left: `${100 * (age - minAge) / Math.max(1, maxAge - minAge)}%` }} />)}</div></div>
 }
 
 export function ScheduleEditor({ schedule, onChange, minAge, maxAge, issues = [], path, onModeChange, onDraftInvalid }: {

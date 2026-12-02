@@ -134,11 +134,13 @@ describe('post FIRE entry admission', () => {
     expect(selectDeterministicResult(cash, canonical, { nonRegAbsent: false })).toMatchObject({ route: 'legacy', result: null,
       validationIssues: [expect.objectContaining({ key: 'valPostFireCopies' })] })
   })
-  it('retries a generated ID collision against current items and uses the pfi base36 format', () => {
+  it('advances a colliding eight-character payload without another random draw', () => {
     const random = vi.spyOn(crypto, 'getRandomValues')
     random.mockImplementationOnce(array => { (array as Uint8Array).fill(0); return array })
-    random.mockImplementationOnce(array => { (array as Uint8Array).fill(1); return array })
-    try { expect(createPostFireIncome({ ...inputs, postFireIncomes: [{ ...item, id: 'pfi_00000000' }] }, 'New').id).toBe('pfi_11111111') }
+    try {
+      expect(createPostFireIncome({ ...inputs, postFireIncomes: [{ ...item, id: 'pfi_00000000' }] }, 'New').id).toBe('pfi_00000001')
+      expect(random).toHaveBeenCalledTimes(1)
+    }
     finally { random.mockRestore() }
   })
 })

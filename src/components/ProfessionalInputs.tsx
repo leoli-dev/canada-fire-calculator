@@ -4,6 +4,8 @@ import { Button, ReadableFieldValues, StatusChip } from '../ui'
 import { useStore } from '../store'
 
 const Search = createContext('')
+export const useProfessionalSearch = () => useContext(Search).trim().toLocaleLowerCase()
+export const professionalSearchMatches = (query: string, text: string) => query.split(/\s+/).every(word => text.toLocaleLowerCase().includes(word))
 
 export function ProfessionalInputs({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
@@ -47,7 +49,7 @@ export function ProfessionalGroup({ name, title, summary, fields = [], needsRevi
   const status = available.length && available.some(field => answerMeta[field])
     ? t('ui.professional.confirmed', { count: confirmed, total: available.length })
     : t('ui.professional.needsReview')
-  const query = useContext(Search).trim().toLocaleLowerCase()
+  const query = useProfessionalSearch()
   const root = useRef<HTMLDetailsElement>(null)
   const [matches, setMatches] = useState(true)
   useLayoutEffect(() => { if (root.current) root.current.open = name === "profile" || !window.matchMedia("(max-width: 640px)").matches }, [])
@@ -71,14 +73,14 @@ export function ProfessionalGroup({ name, title, summary, fields = [], needsRevi
   useLayoutEffect(() => {
     const group = root.current
     if (!group) return
-    const containsQuery = (text: string) => query.split(/\s+/).every(word => text.toLocaleLowerCase().includes(word))
+    const containsQuery = (text: string) => professionalSearchMatches(query, text)
     const titleMatches = containsQuery(title)
     let found = !query || titleMatches
     group.querySelectorAll<HTMLElement>('.ui-field, label.ui-choice').forEach(field => {
       // Option lists are values, not field labels. Search only the visible label wording.
       const copy = field.cloneNode(true) as HTMLElement
       copy.querySelectorAll('input, select, textarea, .selected-value').forEach(node => node.remove())
-      const match = !query || titleMatches || containsQuery(field.closest<HTMLElement>("[data-search-text]")?.dataset.searchText ?? "") || containsQuery(copy.textContent ?? '')
+      const match = !query || titleMatches || containsQuery(field.dataset.searchLabels ?? '') || containsQuery(field.closest<HTMLElement>("[data-search-text]")?.dataset.searchText ?? "") || containsQuery(copy.textContent ?? '')
       field.dataset.searchHidden = String(!match)
       if (match) {
         found = true
@@ -87,7 +89,7 @@ export function ProfessionalGroup({ name, title, summary, fields = [], needsRevi
         }
       }
     })
-    group.querySelectorAll<HTMLElement>("[data-search-text]").forEach(item => { if (query && containsQuery(item.dataset.searchText ?? "")) found = true })
+    group.querySelectorAll<HTMLElement>('[data-search-text], [data-search-fields]').forEach(item => { if (query && (containsQuery(item.dataset.searchText ?? '') || containsQuery(item.dataset.searchFields ?? ''))) found = true })
     setMatches(found)
     if (query && found) group.open = true
   }, [query, title, children])

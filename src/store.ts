@@ -6,7 +6,7 @@ import { track, trackOnce } from './analytics'
 import type { InputsV2 } from './engine/model'
 import { completeCanonicalFacts, migratePersistedPlan, refreshCanonicalFromLegacy } from './engine/migration'
 import { assertCanonicalPlan, assertLegacyInputs } from './engine/modelValidation'
-import { postFireCopyDifferences } from './engine/postFireCashFlows'
+import { allocatePostFireId, createPostFireExpense, createPostFireIncome, POST_FIRE_LIMITS, postFireCopyDifferences } from './engine/postFireCashFlows'
 import { applyBenefitAnswerMeta, changeAccountPresence, changeIntent, editField, reconcileDirectFields, setBudgetChoice as applyBudgetChoice, writtenBenefitFields, type BudgetChoice, type RewrittenBenefitField } from './forms/planCommands'
 import type { SharedFieldId } from './forms/fieldRegistry'
 import { answersForPartnerCreation } from './forms/partnerAnswerMeta'
@@ -163,6 +163,10 @@ interface Store {
   questionAnswers: Record<string, string | boolean | string[]>
   planningIntent: PlanningIntent
   inputRevision: number
+  /** Transient editor boundary, changed only by whole-plan replacement. */
+  planEpoch: number
+  /** Lifetime ID reservations; never rewound by Scenario A or reset. */
+  postFireReservedIds: string[]
   resultRevision: number | null
   answerMeta: Record<string, AnswerMeta>
   scenarioAAnswerMeta: Record<string, AnswerMeta> | null
@@ -170,6 +174,7 @@ interface Store {
   worksheet: Record<string, number>
   scenarioA: Inputs | null
   set: (patch: Partial<Inputs>) => void
+  addPostFireItem: (kind: 'income' | 'expense', name: string) => string | null
   editSharedField: (field: SharedFieldId, raw: string, unit?: 'canonical' | 'monthly', origin?: AnswerOrigin) => void
   setBudgetChoice: (choice: BudgetChoice) => void
   setAccountPresence: (account: 'tfsa' | 'rrsp' | 'nonReg', present: boolean) => void
@@ -246,7 +251,7 @@ export function downloadStoredPlan() {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
-const planStorage: PersistStorage<Store> = {
+const planStorage: PersistStorage<Omit<Store, 'planEpoch'>> = {
   getItem(name) {
     const original = readStorage(name)
     if (original === null) return null
@@ -303,6 +308,10 @@ const planStorage: PersistStorage<Store> = {
     if (storageReadOnlyReason || storageUnavailable) return
     try { localStorage.removeItem(name) } catch { storageUnavailable = true }
   },
+}
+
+function reservePostFireIds(reserved: readonly string[], ...plans: (Inputs | null | undefined)[]): string[] {
+  return [...new Set([...reserved, ...plans.flatMap(inputs => [...(inputs?.postFireIncomes ?? []), ...(inputs?.postFireExpenses ?? [])].map(item => item.id))])]
 }
 
 function reconcileLegacyInputs(state: Store, inputs: Inputs) {
@@ -404,12 +413,30 @@ export const useStore = create<Store>()(
       questionAnswers: {},
       planningIntent: structuredClone(DEFAULT_PLANNING_INTENT),
       inputRevision: 0,
+      planEpoch: 0,
+      postFireReservedIds: [],
       resultRevision: null,
       answerMeta: {},
       scenarioAAnswerMeta: null,
       mixPresets: { tfsa: 'allStocks', rrsp: 'allStocks', nonReg: 'allStocks' },
       worksheet: DEFAULT_WORKSHEET,
       scenarioA: null,
+      addPostFireItem: (kind, name) => {
+        trackOnce('adjust_inputs')
+        let id: string | null = null
+        set(s => {
+          const field = kind === 'income' ? 'postFireIncomes' : 'postFireExpenses'
+          const items = s.inputs[field] ?? []
+          if (items.length >= POST_FIRE_LIMITS.items) return {}
+          const reserved = [...s.postFireReservedIds, ...[s.scenarioA, s.canonical?.legacyProjection, s.scenarioACanonical?.legacyProjection]
+            .flatMap(inputs => [...(inputs?.postFireIncomes ?? []), ...(inputs?.postFireExpenses ?? [])].map(item => item.id))]
+          const allocated = allocatePostFireId(kind === 'income' ? 'pfi' : 'pfe', s.inputs, reserved)
+          id = allocated
+          const item = kind === 'income' ? createPostFireIncome(s.inputs, name, id) : createPostFireExpense(s.inputs, name, id)
+          return { ...reconcileLegacyInputs(s, { ...s.inputs, [field]: [...items, item] }), postFireReservedIds: [...new Set([...reserved, id])] }
+        })
+        return id
+      },
       set: (patch) => {
         trackOnce('adjust_inputs')
         set((s) => {
@@ -433,6 +460,7 @@ export const useStore = create<Store>()(
           ))
           return {
             ...reconciled,
+            postFireReservedIds: reservePostFireIds(s.postFireReservedIds, s.inputs, reconciled.inputs, s.scenarioA),
             draftByField: shared.draftByField,
             questionAnswers: shared.questionAnswers ?? s.questionAnswers,
             answerMeta: (ownerChanged || householdChanged) && ownerAnswer
@@ -458,6 +486,7 @@ export const useStore = create<Store>()(
       },
       commitPlan: ({ inputs, canonical, answerMeta, draftByField, questionAnswers }) => set((s) => ({
         inputs, canonical, answerMeta, draftByField,
+        postFireReservedIds: reservePostFireIds(s.postFireReservedIds, s.inputs, inputs, s.scenarioA),
         questionAnswers: questionAnswers ?? s.questionAnswers,
         inputRevision: s.inputRevision + 1, resultRevision: null,
       })),
@@ -536,6 +565,8 @@ export const useStore = create<Store>()(
       restoreScenarioA: () => {
         track('scenario_restore')
         set((s) => (s.scenarioA ? {
+          planEpoch: s.planEpoch + 1,
+          postFireReservedIds: reservePostFireIds(s.postFireReservedIds, s.inputs, s.scenarioA),
           inputs: structuredClone(s.scenarioA),
           canonical: structuredClone(s.scenarioACanonical ?? migratePersistedPlan({ inputs: s.scenarioA }, 10, new Date().getFullYear())),
           answerMeta: structuredClone(s.scenarioAAnswerMeta ?? legacyAnswerMeta()),
@@ -558,6 +589,8 @@ export const useStore = create<Store>()(
         track('reset_inputs')
         try { localStorage.removeItem(BACKUP_KEY) } catch { /* storage unavailable */ }
         set((s) => ({
+          planEpoch: s.planEpoch + 1,
+          postFireReservedIds: reservePostFireIds(s.postFireReservedIds, s.inputs, s.scenarioA),
           inputs: DEFAULT_INPUTS,
           canonical: null,
           scenarioA: null,
@@ -582,6 +615,7 @@ export const useStore = create<Store>()(
       name: 'fire-inputs',
       // v11 adds canonical schema v2 beside the temporary legacy projection adapter.
       version: 11,
+      partialize: ({ planEpoch: _planEpoch, ...state }) => state,
       storage: planStorage,
       // pass old state through untouched — field mapping happens in merge;
       // without this, a version bump silently discards the user's data
@@ -641,6 +675,8 @@ export const useStore = create<Store>()(
         return {
           ...current,
           ...p,
+          planEpoch: current.planEpoch + 1,
+          postFireReservedIds: reservePostFireIds([...current.postFireReservedIds, ...(Array.isArray(p.postFireReservedIds) ? p.postFireReservedIds.filter(id => typeof id === 'string') : [])], current.inputs, p.inputs as Inputs, p.scenarioA, p.canonical?.legacyProjection, p.scenarioACanonical?.legacyProjection),
           canonical: p.canonical ?? null,
           scenarioACanonical: p.scenarioACanonical ?? null,
           draftByField: p.draftByField ?? {},
