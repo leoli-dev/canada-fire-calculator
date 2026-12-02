@@ -29,17 +29,21 @@ export function ProfessionalInputs({ children }: { children: ReactNode }) {
     const node = root.current
     return () => { node?.removeEventListener('toggle', toggle, true); media.removeEventListener('change', enforce) }
   }, [])
-  return <ReadableFieldValues.Provider value={{ options: t('ui.professional.options'), close: t('ui.close') }}><Search.Provider value={search}><div ref={root} className="professional-inputs">
+  return <ReadableFieldValues.Provider value={{ options: t('ui.professional.options'), close: t('ui.close') }}><Search.Provider value={search}><div ref={root} className="professional-inputs" onClickCapture={event => {
+    const group = (event.target as HTMLElement).closest('summary')?.parentElement
+    if (group?.matches('.professional-group:not([open])') && window.matchMedia('(max-width: 640px)').matches)
+      root.current?.querySelectorAll<HTMLElement>('.professional-group[open]').forEach(open => { open.dataset.explicitClose = 'true' })
+  }}>
     <div className="professional-tools">
       <label className="professional-search"><span className="sr-only">{t('ui.professional.search')}</span><input type="search" value={search} placeholder={t('ui.professional.search')} onChange={event => setSearch(event.target.value)} /></label>
-      <Button onClick={() => { setSearch(''); root.current?.querySelectorAll<HTMLDetailsElement>('.professional-group').forEach(group => { group.open = false }) }}>{t('ui.professional.collapse')}</Button>
+      <Button onClick={() => { setSearch(''); root.current?.querySelectorAll<HTMLDetailsElement>('.professional-group[open]').forEach(group => { group.dataset.explicitClose = 'true'; group.open = false }) }}>{t('ui.professional.collapse')}</Button>
     </div>
     {children}
   </div></Search.Provider></ReadableFieldValues.Provider>
 }
 
 /** Keep editors mounted when a group closes or a search hides it, including uncommitted drafts. */
-export function ProfessionalGroup({ name, title, summary, fields = [], needsReview = false, hasError = false, onClose, children }: { name: string; title: string; summary?: string; fields?: readonly string[]; needsReview?: boolean; hasError?: boolean; onClose?(): void; children: ReactNode }) {
+export function ProfessionalGroup({ name, title, summary, fields = [], needsReview = false, hasError = false, onClose, children }: { name: string; title: string; summary?: string; fields?: readonly string[]; needsReview?: boolean; hasError?: boolean; onClose?(explicit: boolean): void; children: ReactNode }) {
   const { t } = useTranslation()
   const answerMeta = useStore(state => state.answerMeta)
   const [nestedFields, setNestedFields] = useState<string[]>([])
@@ -51,7 +55,10 @@ export function ProfessionalGroup({ name, title, summary, fields = [], needsRevi
     : t('ui.professional.needsReview')
   const query = useProfessionalSearch()
   const root = useRef<HTMLDetailsElement>(null)
+  const closingBySummary = useRef(false)
+  const closedForSearch = useRef<string | null>(null)
   const [matches, setMatches] = useState(true)
+  useLayoutEffect(() => { closedForSearch.current = null }, [query])
   useLayoutEffect(() => { if (root.current) root.current.open = name === "profile" || !window.matchMedia("(max-width: 640px)").matches }, [])
   useLayoutEffect(() => {
     const group = root.current
@@ -91,10 +98,14 @@ export function ProfessionalGroup({ name, title, summary, fields = [], needsRevi
     })
     group.querySelectorAll<HTMLElement>('[data-search-text], [data-search-fields]').forEach(item => { if (query && (containsQuery(item.dataset.searchText ?? '') || containsQuery(item.dataset.searchFields ?? ''))) found = true })
     setMatches(found)
-    if (query && found) group.open = true
+    if (query && found && closedForSearch.current !== query) group.open = true
   }, [query, title, children])
-  return <details ref={root} className="ui-disclosure professional-group" data-group={name} hidden={!matches} open={undefined} onToggle={event => { if (event.target === event.currentTarget && !event.currentTarget.open) onClose?.() }}>
-    <summary><span>{title}</span><small>{hasError && <StatusChip status="bad">{t("postFire.needsFix")}</StatusChip>}{summary ?? <>{status}{needsReview && status !== t('ui.professional.needsReview') && <> · {t('ui.professional.needsReview')}</>}{estimated > 0 && <> · <StatusChip status="est">{t('ui.professional.estimates', { count: estimated })}</StatusChip></>}</>}</small></summary>
+  return <details ref={root} className="ui-disclosure professional-group" data-group={name} hidden={!matches} open={undefined} onToggle={event => { if (event.target === event.currentTarget && !event.currentTarget.open) {
+    const explicit = closingBySummary.current || event.currentTarget.dataset.explicitClose === 'true'
+    if (explicit) closedForSearch.current = query
+    onClose?.(explicit); closingBySummary.current = false; delete event.currentTarget.dataset.explicitClose
+  } }}>
+    <summary onClick={() => { closingBySummary.current = !!root.current?.open; closedForSearch.current = closingBySummary.current ? query : null }}><span>{title}</span><small>{hasError && <StatusChip status="bad">{t("postFire.needsFix")}</StatusChip>}{summary ?? <>{status}{needsReview && status !== t('ui.professional.needsReview') && <> · {t('ui.professional.needsReview')}</>}{estimated > 0 && <> · <StatusChip status="est">{t('ui.professional.estimates', { count: estimated })}</StatusChip></>}</>}</small></summary>
     <div role="group" aria-label={title} className="professional-group-body">{children}</div>
   </details>
 }

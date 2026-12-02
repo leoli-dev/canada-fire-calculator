@@ -51,7 +51,7 @@ function ProfessionalPostFireSession({ issues }: { issues: ValidationIssue[] }) 
     if (matches.length && (!editing || !matches.includes(editing))) { setFocusOnOpen(false); setOpener(document.activeElement as HTMLElement | null); setEditing(matches[0]) }
   }, [searchRequest])
   const offset = inputs.partner ? inputs.partner.currentAge - inputs.currentAge : 0
-  return <ProfessionalGroup name="postFire" title={t('ui.professional.postFire')} fields={fields} hasError={ownIssues.some(issue => issue.severity === 'error')} summary={(inputs.postFireIncomes?.length || inputs.postFireExpenses?.length) ? t('postFire.groupSummary', { incomes: inputs.postFireIncomes?.length ?? 0, expenses: inputs.postFireExpenses?.length ?? 0 }) : t('ui.professional.none')} onClose={() => { if (canLeave(false)) setEditing(null) }}>
+  return <ProfessionalGroup name="postFire" title={t('ui.professional.postFire')} fields={fields} hasError={ownIssues.some(issue => issue.severity === 'error')} summary={(inputs.postFireIncomes?.length || inputs.postFireExpenses?.length) ? t('postFire.groupSummary', { incomes: inputs.postFireIncomes?.length ?? 0, expenses: inputs.postFireExpenses?.length ?? 0 }) : t('ui.professional.none')} onClose={explicit => { if (explicit || canLeave(false)) setEditing(null) }}>
     {(['income', 'expense'] as const).map(kind => {
       const field = kind === 'income' ? 'postFireIncomes' : 'postFireExpenses'
       const items = inputs[field] ?? []
