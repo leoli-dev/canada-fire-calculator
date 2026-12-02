@@ -2124,12 +2124,16 @@
     "editItem": "Edit {{name}}",
     "confirmRemove": "Remove this saved item from the plan?",
     "summaryRecorded": "{{amount}} per year · entered ages: {{ages}}",
-    "recorded": "{{count}} recorded items remain in your plan.",
+    "recorded_one": "{{count}} recorded item remains in your plan.",
+    "recorded_other": "{{count}} recorded items remain in your plan.",
     "review": {
-      "summary": "{{count}} items · Total {{total}} (today’s dollars)",
-      "taxable": " · {{count}} taxable",
+      "summary_one": "{{count}} item · Total {{total}} (today’s dollars)",
+      "summary_other": "{{count}} items · Total {{total}} (today’s dollars)",
+      "taxable_one": " · {{count}} taxable",
+      "taxable_other": " · {{count}} taxable",
       "peak": " · Highest year at age {{age}}",
-      "clock": "{{count}} recorded items · Fix ages to calculate the total"
+      "clock_one": "{{count}} recorded item · Fix ages to calculate the total",
+      "clock_other": "{{count}} recorded items · Fix ages to calculate the total"
     },
     "unsure": "Not sure"
   },

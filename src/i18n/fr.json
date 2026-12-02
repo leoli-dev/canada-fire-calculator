@@ -2133,12 +2133,16 @@
     "editItem": "Modifier {{name}}",
     "confirmRemove": "Supprimer cet élément enregistré du plan?",
     "summaryRecorded": "{{amount}} par année · âges saisis : {{ages}}",
-    "recorded": "{{count}} éléments enregistrés restent dans votre plan.",
+    "recorded_one": "{{count}} élément enregistré reste dans votre plan.",
+    "recorded_other": "{{count}} éléments enregistrés restent dans votre plan.",
     "review": {
-      "summary": "{{count}} éléments · Total {{total}} (dollars d’aujourd’hui)",
-      "taxable": " · {{count}} imposables",
+      "summary_one": "{{count}} élément · Total {{total}} (dollars d’aujourd’hui)",
+      "summary_other": "{{count}} éléments · Total {{total}} (dollars d’aujourd’hui)",
+      "taxable_one": " · {{count}} imposable",
+      "taxable_other": " · {{count}} imposables",
       "peak": " · Maximum à {{age}} ans",
-      "clock": "{{count}} éléments enregistrés · Corrigez les âges pour calculer le total"
+      "clock_one": "{{count}} élément enregistré · Corrigez les âges pour calculer le total",
+      "clock_other": "{{count}} éléments enregistrés · Corrigez les âges pour calculer le total"
     },
     "unsure": "Pas encore sûr"
   },

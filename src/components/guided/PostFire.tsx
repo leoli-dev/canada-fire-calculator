@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStore, type AnswerMeta } from '../../store'
 import { validatePostFireCashFlows, POST_FIRE_LIMITS } from '../../engine/postFireCashFlows'
-import { postFireField, postFirePage, type PostFireKind } from '../../guided/postFire'
+import { postFireField, postFirePage, postFireIssueAffects, type PostFireKind } from '../../guided/postFire'
+import { questionForField, questionTitleKey } from '../../guided/questionCatalog'
 import { Button, Callout } from '../../ui'
 import { useCad } from '../../format'
 import { track } from '../../analytics'
@@ -47,8 +48,9 @@ export function GuidedPostFireItems({ kind }: { kind: PostFireKind }) {
   const [opener, setOpener] = useState<HTMLElement | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const openingMeta = useRef<AnswerMeta | undefined>(structuredClone(state.answerMeta[field]))
+  const openingChoice = useRef(state.questionAnswers[postFirePage(kind)])
   const clearDrafts = (id: string) => useStore.setState(current => ({ draftByField: Object.fromEntries(Object.entries(current.draftByField).filter(([key]) => !key.startsWith(`${field}.${id}.`))) }))
-  const issues = validatePostFireCashFlows(state.inputs).filter(issue => issue.field === field || issue.field.startsWith(`${field}.`))
+  const issues = validatePostFireCashFlows(state.inputs).filter(issue => postFireIssueAffects(state.inputs, kind, issue))
   const offset = state.inputs.partner ? state.inputs.partner.currentAge - state.inputs.currentAge : 0
   const canLeave = () => {
     const invalid = root.current?.querySelector<HTMLElement>('.editing [aria-invalid="true"]')
@@ -58,13 +60,18 @@ export function GuidedPostFireItems({ kind }: { kind: PostFireKind }) {
   const begin = (id: string, control: HTMLElement | null = null) => {
     if (editing === id || !canLeave()) return
     openingMeta.current = structuredClone(useStore.getState().answerMeta[field])
+    openingChoice.current = useStore.getState().questionAnswers[postFirePage(kind)]
     setOpener(control); setEditing(id)
   }
   return <div ref={root} data-testid={`guided-post-fire-${kind}`}>
     <p>{t(`postFire.${kind}.itemsIntro`)}</p>
     {kind === 'expense' && <Callout>{t('postFire.expense.callout', { living: cad(state.inputs.retirementSpending) })}</Callout>}
     <div className="post-fire-list">{items.map((item, index) => <PostFireItemCard key={`${kind}:${item.id}`} kind={kind} item={item} index={index} density="guided" editing={editing === item.id} returnFocusTo={opener}
-      issues={issues.filter(issue => issue.field.startsWith(`${field}.${index}.`))}
+      issues={issues.filter(issue => issue.field.startsWith(`${field}.${index}.`) || (issue.key === 'valPostFireClock' && (issue.field !== 'partner.currentAge' || item.owner === 'partner')))}
+      clockRepair={issues.filter(issue => issue.key === 'valPostFireClock' && (issue.field !== 'partner.currentAge' || item.owner === 'partner')).map(issue => {
+        const destination = questionForField(issue.field)!
+        return <p key={issue.field} className="field-issue error">{t(issue.key, issue.params)}{' '}<a href={`#/guided/${destination.categoryId}/${destination.id}`}>{t(questionTitleKey(destination, state.inputs))}</a></p>
+      })}
       household={{ hasPartner: !!state.inputs.partner, selfFireAge: state.inputs.fireAge, partnerFireAge: state.inputs.partner ? state.inputs.fireAge + offset : null, selfMaxAge: state.inputs.lifeExpectancy, partnerMaxAge: state.inputs.partner ? state.inputs.lifeExpectancy + offset : null, selfCurrentAge: state.inputs.currentAge, partnerCurrentAge: state.inputs.partner?.currentAge ?? null, baseYear: state.canonical?.baseYear ?? new Date().getFullYear() }}
       onEdit={() => begin(item.id)} onDone={() => setEditing(null)} onCancel={() => {
         clearDrafts(item.id)
@@ -73,7 +80,10 @@ export function GuidedPostFireItems({ kind }: { kind: PostFireKind }) {
           const answerMeta = { ...current.answerMeta }
           if (openingMeta.current) answerMeta[field] = openingMeta.current
           else delete answerMeta[field]
-          return { answerMeta }
+          const questionAnswers = { ...current.questionAnswers }
+          if (openingChoice.current === undefined) delete questionAnswers[postFirePage(kind)]
+          else questionAnswers[postFirePage(kind)] = openingChoice.current
+          return { answerMeta, questionAnswers }
         })
         setEditing(null)
       }}
@@ -94,6 +104,7 @@ export function GuidedPostFireItems({ kind }: { kind: PostFireKind }) {
     <Button className="add-item" disabled={items.length >= POST_FIRE_LIMITS.items} onClick={event => {
       if (!canLeave()) return
       openingMeta.current = structuredClone(state.answerMeta[field])
+      openingChoice.current = state.questionAnswers[postFirePage(kind)]
       const id = state.addPostFireItem(kind, t(`postFire.default.${kind}`, { n: items.length + 1 }))
       if (!id) return
       const current = useStore.getState()

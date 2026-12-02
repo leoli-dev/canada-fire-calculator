@@ -109,7 +109,6 @@ function AnswerReview({ pages }: { pages: QuestionDefinition[] }) {
   const editPage = (id: string) => {
     const definition = pageById(id)
     if (!definition) return
-    if (definition.id.endsWith('.postFire.items') && !(definition.id.startsWith('income') ? state.inputs.postFireIncomes : state.inputs.postFireExpenses)?.length) state.setQuestionAnswer(definition.id.replace('.items', ''), 'yes')
     state.setActivePage(definition.id)
     window.location.hash = `#/guided/${definition.categoryId}/${definition.id}`
   }
@@ -228,7 +227,7 @@ export function GuidedFlow() {
     document.addEventListener('focusin', reveal)
     return () => document.removeEventListener('focusin', reveal)
   }, [phone, state.guidedView])
-  const pages = useMemo(() => visibleQuestionPages(state.inputs, state.questionAnswers, state.canonical), [state.inputs, state.questionAnswers, state.canonical])
+  const pages = useMemo(() => visibleQuestionPages(state.inputs, state.questionAnswers, state.canonical, state.activePageId), [state.inputs, state.questionAnswers, state.canonical, state.activePageId])
   const current = pages.find((page) => page.id === state.activePageId) ?? pages[0]
   const index = Math.max(0, pages.findIndex((page) => page.id === current.id))
   // FE-46: progress within the current category; the overall count grows as
@@ -249,7 +248,7 @@ export function GuidedFlow() {
       if (hash === '#/guided/results') return latest.resultRevision === latest.inputRevision ? latest.setGuidedView('results') : latest.setGuidedView('review')
       const id = hash.split('/').at(-1)
       const resolved = id ? pageById(id) : undefined
-      if (resolved && latestPages.some((page) => page.id === resolved.id)) latest.setActivePage(resolved.id)
+      if (resolved && (latestPages.some((page) => page.id === resolved.id) || /^(income|spending)\.postFire\.items$/.test(resolved.id))) latest.setActivePage(resolved.id)
     }
     applyHash(); window.addEventListener('hashchange', applyHash)
     return () => window.removeEventListener('hashchange', applyHash)
@@ -273,7 +272,7 @@ export function GuidedFlow() {
   useEffect(() => {
     const target = document.querySelector<HTMLElement>('.question-page .post-fire-item.editing input[id$="-name"]') ?? document.querySelector<HTMLElement>('#question-title, .answer-review h2, .results-intro h2')
     if (!target) return
-    target.dataset.programmaticFocus = 'true'
+    if (target.matches('h1, h2, h3')) target.dataset.programmaticFocus = 'true'
     if (phone && target.closest('.question-page')) {
       target.focus({ preventScroll: true })
       revealPhoneQuestionFocus(target)

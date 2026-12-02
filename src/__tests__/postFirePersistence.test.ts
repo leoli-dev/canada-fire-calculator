@@ -17,6 +17,23 @@ const income = { id: 'pfi_12345678', name: 'Contract', owner: 'self', annualAmou
   indexedToInflation: false, taxable: true, schedule: { mode: 'list', ages: [60] } }
 
 describe('v11 post FIRE hydration', () => {
+  it('restores older Scenario A without optional choices from its saved facts, never the current scenario', async () => {
+    localStorage.setItem('fire-inputs', JSON.stringify({ version: 11, state: {
+      inputs: { ...DEFAULT_INPUTS, postFireIncomes: [] }, canonical: null,
+      scenarioA: { ...DEFAULT_INPUTS, postFireIncomes: [income] },
+      scenarioAAnswerMeta: { postFireIncomes: { status: 'unknown', origin: 'user', updatedAt: 'saved' } },
+      questionAnswers: { 'income.postFire': 'no', 'spending.postFire': 'yes' },
+      draftByField: { 'postFireExpenses.other.annualAmount': '' },
+    } }))
+    vi.resetModules()
+    const { useStore, getStorageReadOnlyReason } = await import('../store')
+    expect(getStorageReadOnlyReason()).toBeNull()
+    useStore.getState().restoreScenarioA()
+    expect(useStore.getState().questionAnswers).toEqual({ 'income.postFire': 'unknown' })
+    expect(useStore.getState().inputs.postFireIncomes).toEqual([income])
+    expect(useStore.getState().draftByField).toEqual({})
+    expect(JSON.parse(localStorage.getItem('fire-inputs')!).version).toBe(11)
+  })
   it('refuses canonical entries present only in the canonical copy after actual v11 hydration', async () => {
     const { plan, spending } = integratedHeldHomeEstateFixture()
     plan.deterministicProjection = { mode: 'canonical', spending, provenance: { origin: 'user', sourceYear: 2026 } }

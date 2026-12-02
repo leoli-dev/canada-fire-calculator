@@ -9,7 +9,7 @@ import { assertCanonicalPlan, assertLegacyInputs } from './engine/modelValidatio
 import { allocatePostFireId, createPostFireExpense, createPostFireIncome, POST_FIRE_LIMITS, postFireCopyDifferences } from './engine/postFireCashFlows'
 import { applyBenefitAnswerMeta, changeAccountPresence, changeIntent, editField, reconcileDirectFields, setBudgetChoice as applyBudgetChoice, writtenBenefitFields, type BudgetChoice, type RewrittenBenefitField } from './forms/planCommands'
 import type { SharedFieldId } from './forms/fieldRegistry'
-import { postFireField, postFirePage, postFireStatus, prunePostFireDrafts, type PostFireKind } from './guided/postFire'
+import { postFireField, postFirePage, postFireStatus, prunePostFireDrafts, pruneEditedPostFireDrafts, type PostFireKind } from './guided/postFire'
 import { answersForPartnerCreation } from './forms/partnerAnswerMeta'
 
 export const DEFAULT_PARTNER: Partner = {
@@ -171,6 +171,7 @@ interface Store {
   resultRevision: number | null
   answerMeta: Record<string, AnswerMeta>
   scenarioAAnswerMeta: Record<string, AnswerMeta> | null
+  scenarioAPostFireChoices?: Record<string, string | boolean | string[]> | null
   mixPresets: Record<AccountType, string>
   worksheet: Record<string, number>
   scenarioA: Inputs | null
@@ -424,7 +425,7 @@ export const useStore = create<Store>()(
       mixPresets: { tfsa: 'allStocks', rrsp: 'allStocks', nonReg: 'allStocks' },
       worksheet: DEFAULT_WORKSHEET,
       scenarioA: null,
-      editGuidedPostFire: (kind, items, choice = 'yes', mode = 'edit') => set(s => {
+      editGuidedPostFire: (kind, items, choice = items.length ? 'yes' : 'no', mode = 'edit') => set(s => {
         const field = postFireField(kind)
         const inputs = { ...s.inputs, [field]: items }
         const status = choice === 'no' ? 'notApplicable' : choice === 'unknown' || Object.keys(s.draftByField).some(key => key.startsWith(`${field}.`)) ? 'unknown' : postFireStatus(inputs, kind, { status: mode === 'choice' ? 'estimated' : 'confirmed', origin: 'user', updatedAt: '' })
@@ -474,8 +475,8 @@ export const useStore = create<Store>()(
           return {
             ...reconciled,
             postFireReservedIds: reservePostFireIds(s.postFireReservedIds, s.inputs, reconciled.inputs, s.scenarioA),
-            draftByField: prunePostFireDrafts(shared.draftByField, reconciled.inputs),
-            questionAnswers: { ...(shared.questionAnswers ?? s.questionAnswers), ...(patch.postFireIncomes?.length ? { [postFirePage('income')]: 'yes' } : {}), ...(patch.postFireExpenses?.length ? { [postFirePage('expense')]: 'yes' } : {}) },
+            draftByField: pruneEditedPostFireDrafts(shared.draftByField, s.inputs, reconciled.inputs),
+            questionAnswers: { ...(shared.questionAnswers ?? s.questionAnswers), ...(patch.postFireIncomes ? { [postFirePage('income')]: patch.postFireIncomes.length ? 'yes' : 'no' } : {}), ...(patch.postFireExpenses ? { [postFirePage('expense')]: patch.postFireExpenses.length ? 'yes' : 'no' } : {}) },
             answerMeta: (ownerChanged || householdChanged) && ownerAnswer
               ? { ...answerMeta, 'lockedRetirement.owner': { ...ownerAnswer, status: 'unknown' as const, updatedAt: new Date().toISOString() } }
               : answerMeta,
@@ -572,6 +573,7 @@ export const useStore = create<Store>()(
             scenarioA: structuredClone(s.inputs),
             scenarioACanonical: structuredClone(canonical),
             scenarioAAnswerMeta: structuredClone(s.answerMeta),
+            scenarioAPostFireChoices: Object.fromEntries(Object.entries(s.questionAnswers).filter(([key]) => key === postFirePage('income') || key === postFirePage('expense'))),
           }
         })
       },
@@ -583,6 +585,14 @@ export const useStore = create<Store>()(
           inputs: structuredClone(s.scenarioA),
           canonical: structuredClone(s.scenarioACanonical ?? migratePersistedPlan({ inputs: s.scenarioA }, 10, new Date().getFullYear())),
           answerMeta: structuredClone(s.scenarioAAnswerMeta ?? legacyAnswerMeta()),
+          questionAnswers: {
+            ...Object.fromEntries(Object.entries(s.questionAnswers).filter(([key]) => key !== postFirePage('income') && key !== postFirePage('expense'))),
+            ...(s.scenarioAPostFireChoices ?? Object.fromEntries((['income', 'expense'] as const).flatMap(kind => {
+              const status = s.scenarioAAnswerMeta?.[postFireField(kind)]?.status
+              const choice = status === 'unknown' ? 'unknown' : s.scenarioA?.[postFireField(kind)]?.length ? 'yes' : status === 'notApplicable' ? 'no' : undefined
+              return choice ? [[postFirePage(kind), choice]] : []
+            }))),
+          },
           draftByField: s.scenarioAAnswerMeta?.nonRegBook?.status === 'unknown'
             ? { nonRegBook: '' } : {} as Record<string, string>,
           inputRevision: s.inputRevision + 1,
@@ -591,7 +601,7 @@ export const useStore = create<Store>()(
       },
       clearScenarioA: () => {
         track('scenario_clear')
-        set({ scenarioA: null, scenarioACanonical: null, scenarioAAnswerMeta: null })
+        set({ scenarioA: null, scenarioACanonical: null, scenarioAAnswerMeta: null, scenarioAPostFireChoices: null })
       },
       // FE-21: one reset for both entry modes, run only after the user confirms.
       // It clears every financial input (Scenario A included) and the pre-v11
@@ -608,6 +618,7 @@ export const useStore = create<Store>()(
           canonical: null,
           scenarioA: null,
           scenarioAAnswerMeta: null,
+          scenarioAPostFireChoices: null,
           scenarioACanonical: null,
           draftByField: {},
           worksheet: DEFAULT_WORKSHEET,
@@ -708,6 +719,7 @@ export const useStore = create<Store>()(
           resultRevision: p.resultRevision ?? current.resultRevision,
           answerMeta: p.answerMeta ?? current.answerMeta,
           scenarioAAnswerMeta: p.scenarioAAnswerMeta ?? current.scenarioAAnswerMeta,
+          scenarioAPostFireChoices: p.scenarioAPostFireChoices ?? null,
         }
       },
     },

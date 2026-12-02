@@ -144,8 +144,8 @@ export const QUESTION_CATALOG: readonly QuestionDefinition[] = [
   page('tax.spousalHistory', 'taxDetails', ['spousalHistory'], [], { applicableWhen: (_i, a, plan) => !taxDetailsSkipped(a) && !!plan && spousalPlanAccounts(plan).length > 0, prerequisitePageId: 'tax.intro', estimatePolicy: 'none', optional: true }),
 ]
 
-export function visibleQuestionPages(inputs: Inputs, answers: QuestionAnswers, plan?: InputsV2 | null): QuestionDefinition[] {
-  return QUESTION_CATALOG.filter((definition) => definition.applicableWhen?.(inputs, answers, plan) ?? true)
+export function visibleQuestionPages(inputs: Inputs, answers: QuestionAnswers, plan?: InputsV2 | null, visiting?: string): QuestionDefinition[] {
+  return QUESTION_CATALOG.filter((definition) => (definition.id === visiting && /^(income|spending)\.postFire\.items$/.test(visiting)) || (definition.applicableWhen?.(inputs, answers, plan) ?? true))
 }
 
 // Balance pages ask for the household total; a couple splits it per person on

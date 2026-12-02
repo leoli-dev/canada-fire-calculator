@@ -2,8 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DEFAULT_INPUTS, DEFAULT_PARTNER, useStore } from '../../store'
 import type { Inputs, PostFireIncome } from '../../engine'
 import { postFireReviewSummary, guidedRequiredFields } from '../../guidedReview'
-import { postFireIssueAffects, postFireStatus } from '../postFire'
+import { postFireIssueAffects, postFireStatus, prunePostFireDrafts } from '../postFire'
 import { pageById, questionForField, visibleQuestionPages } from '../questionCatalog'
+import { createInstance } from 'i18next'
+import en from '../../i18n/en.json'
+import fr from '../../i18n/fr.json'
 
 const original = useStore.getState()
 afterEach(() => useStore.setState(original, true))
@@ -12,6 +15,60 @@ const inputs: Inputs = { ...DEFAULT_INPUTS, currentAge: 41, fireAge: 55, lifeExp
 const meta = (status: 'confirmed' | 'unknown' | 'estimated') => ({ status, origin: 'user' as const, updatedAt: '' })
 
 describe('Guided post-FIRE optional pages', () => {
+  it.each(['en', 'fr'])('uses localized singular and plural post-FIRE counts in %s', async lng => {
+    const i18n = createInstance()
+    await i18n.init({ lng, resources: { en: { translation: en }, fr: { translation: fr } } })
+    const word = lng === 'en' ? 'item' : 'élément'
+    for (const key of ['postFire.recorded', 'postFire.review.summary', 'postFire.review.clock']) {
+      const noun = lng === 'en' && key !== 'postFire.review.summary' ? `recorded ${word}` : word
+      expect(i18n.t(key, { count: 1, total: '6000' })).toContain(`1 ${noun}`)
+      expect(i18n.t(key, { count: 1, total: '6000' })).not.toContain(`1 ${noun}s`)
+      expect(i18n.t(key, { count: 2, total: '6000' })).toContain(`2 ${noun}s`)
+    }
+  })
+  it('visits an empty detail page without making it an answered branch', () => {
+    for (const choice of [undefined, 'no', 'unknown']) {
+      const answers: Record<string, string> = choice ? { 'income.postFire': choice } : {}
+      expect(visibleQuestionPages(DEFAULT_INPUTS, answers, null, 'income.postFire.items').some(page => page.id === 'income.postFire.items')).toBe(true)
+      expect(visibleQuestionPages(DEFAULT_INPUTS, answers).some(page => page.id === 'income.postFire.items')).toBe(false)
+    }
+  })
+
+  it('records absence after the last removal, allowing a later affirmative choice', () => {
+    useStore.setState({ inputs, canonical: null, questionAnswers: {}, answerMeta: {}, draftByField: {} })
+    useStore.getState().editGuidedPostFire('income', [])
+    expect(useStore.getState().questionAnswers['income.postFire']).toBe('no')
+    expect(useStore.getState().answerMeta.postFireIncomes.status).toBe('notApplicable')
+    expect(useStore.getState().addPostFireItem('income', 'New income')).toBeTruthy()
+    expect(useStore.getState().inputs.postFireIncomes).toHaveLength(1)
+  })
+
+  it('restores both Scenario A choices and provenance, discarding cross-scenario drafts', () => {
+    useStore.setState({ inputs, canonical: null, questionAnswers: { 'income.postFire': 'unknown', 'spending.postFire': 'no' }, answerMeta: { postFireIncomes: meta('unknown') }, draftByField: {} })
+    useStore.getState().saveScenarioA()
+    useStore.getState().editGuidedPostFire('income', [], 'no')
+    useStore.setState({ draftByField: { 'postFireIncomes.other.annualAmount': '' }, questionAnswers: { 'income.postFire': 'no', 'spending.postFire': 'unknown' } })
+    useStore.getState().restoreScenarioA()
+    expect(useStore.getState().questionAnswers).toEqual({ 'income.postFire': 'unknown', 'spending.postFire': 'no' })
+    expect(useStore.getState().answerMeta.postFireIncomes).toEqual(meta('unknown'))
+    expect(useStore.getState().inputs.postFireIncomes).toEqual([item])
+    expect(useStore.getState().draftByField).toEqual({})
+    useStore.setState({ scenarioAPostFireChoices: undefined, questionAnswers: { 'income.postFire': 'no', 'spending.postFire': 'yes' } })
+    useStore.getState().restoreScenarioA()
+    expect(useStore.getState().questionAnswers).toEqual({ 'income.postFire': 'unknown' })
+  })
+
+  it('prunes obsolete modes on hydration and only repairs drafts changed in Professional', () => {
+    const prefix = `postFireIncomes.${item.id}.`
+    const drafts = { [`${prefix}schedule.fromAge`]: '', [`${prefix}annualAmount`]: '', annualSavings: '' }
+    const listed: Inputs = { ...inputs, postFireIncomes: [{ ...item, schedule: { mode: 'list', ages: [60] } }] }
+    expect(prunePostFireDrafts(drafts, listed)).toEqual({ [`${prefix}annualAmount`]: '', annualSavings: '' })
+    useStore.setState({ inputs, canonical: null, draftByField: drafts })
+    useStore.getState().set({ postFireIncomes: [{ ...item, name: 'Renamed' }] })
+    expect(useStore.getState().draftByField).toEqual(drafts)
+    useStore.getState().set({ postFireIncomes: [{ ...item, annualAmount: 7000, schedule: { mode: 'list', ages: [60] } }] })
+    expect(useStore.getState().draftByField).toEqual({ annualSavings: '' })
+  })
   it('preserves incoming and unsure data visibility, with direct repair destinations', () => {
     expect(visibleQuestionPages(DEFAULT_INPUTS, {}).some(page => page.id === 'income.postFire.items')).toBe(false)
     expect(visibleQuestionPages(inputs, { 'income.postFire': 'unknown' }).some(page => page.id === 'income.postFire.items')).toBe(true)
