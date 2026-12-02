@@ -285,6 +285,15 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
           : income?.taxable ? joinSheetText(owner, text('Other taxable income; affects OAS recovery, GIS (no employment exemption) and CCB.', 'Autre revenu imposable; affecte SV, SRG (sans exemption de travail) et ACE.', '计入其他收入；影响 OAS 回收、GIS（无工作豁免）和 CCB。'))
           : text('Not included in taxable income; does not affect OAS recovery, GIS or CCB.', 'Exclu du revenu imposable; sans effet sur SV, SRG ou ACE.', '不计入应税收入；不影响 OAS 回收、GIS 和 CCB。'))
       }
+      // Item IDs are imported opaque values. Do not send them through the
+      // legacy row/event syntax below (funding IDs, tax suffixes or stages).
+      if (itemTimeline) return {
+        summary: joinSheetText(selected.label, explanations[id]),
+        sources: [{ label: selected.label, id, granularity: 'year' }],
+        projectionYear: d.year,
+        limitations: [],
+        forwardAssumption: text('Deterministic main result. Future tax and benefit assumptions follow the cited rule pack; no second projection.','Résultat déterministe principal. Hypothèses fiscales et prestations futures selon les règles citées; aucune seconde projection.','确定性主结果。未来税及福利假设遵循所引规则；未进行第二次投影。'),
+      }
       if (id === 'debtOpeningTranslation') formula = parts([['debtContractOpening','add'],['debtOpening','subtract']])
       if (id === 'debtContractOpening') formula = parts([['debtOpening','add'],['debtOpeningTranslation','add']])
       if (id === 'debtOpening') {

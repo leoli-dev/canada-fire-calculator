@@ -38,15 +38,17 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
   const detail = useRef<HTMLElement>(null)
   const detailTrigger = useRef<HTMLElement | null>(null)
   const initialDestinationPending = useRef(false)
-  // Persisted IDs remain ledger keys only; ordinal tokens cannot contain spaces
-  // or collide through sanitization of different imported IDs.
+  // Imported item IDs are opaque ledger keys. Keep existing row DOM identifiers
+  // while giving items a separate, whitespace-free namespace.
   const rowTokens = new Map<string, number>()
   const indexRows = (rows: AnnualSheetRow[]) => rows.forEach(row => {
     rowTokens.set(row.id, rowTokens.size)
     if (row.children) indexRows(row.children)
   })
   indexRows(model.rows)
-  const rowToken = (row: AnnualSheetRow) => `${id}-row-${rowTokens.get(row.id)}`
+  const isItem = (row: AnnualSheetRow) => /^postFire(Income|Expense)\./.test(row.id)
+  const rowToken = (row: AnnualSheetRow) => isItem(row) ? `${id}-item-row-${rowTokens.get(row.id)}` : `${id}-row-${row.id}`
+  const valueToken = (row: AnnualSheetRow) => isItem(row) ? `${id}-item-value-${rowTokens.get(row.id)}` : `${id}-year-value-${row.id}`
   const yearHeaders = useRef(new Map<number, HTMLTableCellElement>())
   const rowHeaders = useRef(new Map<string, HTMLTableCellElement>())
   const yearList = useRef<HTMLDivElement>(null)
@@ -236,8 +238,8 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
       {hasChildren || row.kind === "group" ? <div className="annual-year-group">
         {hasChildren ? <Button aria-expanded={expanded} onClick={() => setCollapsed(current => { const next = new Set(current); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next })}>{expanded ? "−" : "+"} {text(row.label)}</Button> : <strong>{text(row.label)}</strong>}
       </div> : null}
-      {(row.kind !== "group" || row.cells) && <Button ref={node => { if (node) yearRows.current.set(row.id, node); else yearRows.current.delete(row.id) }} className="annual-year-row" style={{ paddingInlineStart: 12 + depth * 10 }} aria-label={`${copy.inspect}: ${text(row.label)}, ${year}`} aria-describedby={`${rowToken(row)}-value`} onClick={event => inspect(row, year, event.currentTarget)}>
-        <span>{text(row.label)}</span><span id={`${rowToken(row)}-value`} className="annual-year-value">{['calculated', 'estimated'].includes(annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)) && cellValue(row.cells?.[year], year, false, /^postFire(Income|Expense)\./.test(row.id))}<span className="annual-year-status">{copy[annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)]}</span></span>
+      {(row.kind !== "group" || row.cells) && <Button ref={node => { if (node) yearRows.current.set(row.id, node); else yearRows.current.delete(row.id) }} className="annual-year-row" style={{ paddingInlineStart: 12 + depth * 10 }} aria-label={`${copy.inspect}: ${text(row.label)}, ${year}`} aria-describedby={valueToken(row)} onClick={event => inspect(row, year, event.currentTarget)}>
+        <span>{text(row.label)}</span><span id={valueToken(row)} className="annual-year-value">{['calculated', 'estimated'].includes(annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)) && cellValue(row.cells?.[year], year, false, /^postFire(Income|Expense)\./.test(row.id))}<span className="annual-year-status">{copy[annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)]}</span></span>
       </Button>}
       {hasChildren && expanded && renderYearRows(row.children!, depth + 1)}
     </Fragment>
@@ -265,7 +267,18 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
 
   const controls = <div className="annual-sheet-controls">
         <Field>{copy.jump} <select value={year} onChange={event => { jump(Number(event.target.value)); setJumpReason('') }}>{model.years.map(column => <option key={column.year} value={column.year}>{column.year}</option>)}</select></Field>
-        {model.jumps?.map(target => <Button type="button" key={target.id} disabled={!model.years.some(column => column.year === target.year)} onClick={() => { jump(target.year, target.rowId); setJumpReason(`${text(target.label)}: ${target.year}${target.reason ? ` — ${text(target.reason)}` : ''}`) }}>{text(target.label)} ({target.year})</Button>)}
+        {model.jumps?.map(target => <Button type="button" key={target.id} disabled={!model.years.some(column => column.year === target.year)} onClick={event => {
+          if (target.id === 'post-fire-expense') {
+            // This shortcut starts a new navigation, rather than retaining an
+            // inspection of another row/year and its now offscreen return target.
+            setSelection(null)
+            detailTrigger.current = null
+            const shortcut = event.currentTarget
+            requestAnimationFrame(() => shortcut.focus({ preventScroll: true }))
+          }
+          jump(target.year, target.rowId)
+          setJumpReason(`${text(target.label)}: ${target.year}${target.reason ? ` — ${text(target.reason)}` : ''}`)
+        }}>{text(target.label)} ({target.year})</Button>)}
       </div>
 
   return createPortal(<dialog ref={dialog} className="annual-sheet-dialog" aria-labelledby={`${id}-title`} aria-describedby={`${id}-scope`} onCancel={event => { event.preventDefault(); onClose() }}>

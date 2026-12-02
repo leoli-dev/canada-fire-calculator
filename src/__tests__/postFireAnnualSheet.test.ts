@@ -4,6 +4,8 @@ import { runProjection, type Inputs, type PostFireIncome } from '../engine'
 import { annualSheetDisplayValue, annualSheetText, type AnnualSheetRow } from '../annualSheet'
 import { legacyAnnualSheet } from '../legacyAnnualSheet'
 import { postFireTimeline } from '../postFireResults'
+import { assertLegacyInputs } from '../engine/modelValidation'
+import { validateInputs } from '../engine/validate'
 
 const income: PostFireIncome = { id: 'legacy.shared', name: 'Survival benefit', owner: 'self', annualAmount: 6000,
   taxable: false, indexedToInflation: false, schedule: { mode: 'range', fromAge: 60, toAge: 80, everyYears: 4 } }
@@ -22,6 +24,32 @@ function setup(plan = inputs) {
   return { result, model, row, at, explanation }
 }
 describe('PROD-12 E recorded annual cash flows', () => {
+  it.each(['purchase:60.withdrawalTax', 'valid legacy.change.property-sale', 'tfsa.inflation', 'sale.purchase:60.opening', 'purchaseFunding.withdrawalTax'])('keeps imported item ID %s opaque in explanations beside a funded purchase', id => {
+    const plan: Inputs = { ...inputs, partner:null, fhsa:null, lockedRetirement:null,
+      principalResidence: { mode:'planned', buyAtAge:60, price:200000, downPayment:200000,
+        appreciation:.02, netHoldingCostChange:0, annualMortgagePayment:0, mortgageYears:0, hbp:false, sellAtAge:null },
+      postFireIncomes: [{...income,id,schedule:{mode:'list',ages:[60]}}, {...income,id:'control',schedule:{mode:'list',ages:[60]}}],
+      postFireExpenses: [{...income,id,schedule:{mode:'list',ages:[60]}}, {...income,id:'control',schedule:{mode:'list',ages:[60]}}] }
+    assertLegacyInputs(plan)
+    expect(validateInputs(plan).filter(issue => issue.severity === 'error')).toEqual([])
+    const { result, explanation, row, at } = setup(plan)
+    expect(result.rows.find(row => row.age === 60)!.annualDetails!.funding).toContainEqual(expect.objectContaining({eventId:'purchase:60'}))
+    const imported = explanation(`postFireIncome.${id}`,60), control = explanation('postFireIncome.control',60)
+    expect(imported).toEqual({...control,sources:[{...control.sources![0],id:`postFireIncome.${id}`}]})
+    expect(imported.sources).toEqual([{label:row(`postFireIncome.${id}`).label,id:`postFireIncome.${id}`,granularity:'year'}])
+    expect(imported.rulePackage).toBeUndefined()
+    expect(imported.taxYear).toBeUndefined()
+    expect(imported.limitations).toEqual([])
+    expect(row(`postFireIncome.${id}`).cells![at(60)]).toMatchObject({value:6000,timing:'during-year'})
+    const expense = explanation(`postFireExpense.${id}`,60), expenseControl = explanation('postFireExpense.control',60)
+    expect(expense).toEqual({...expenseControl,sources:[{...expenseControl.sources![0],id:`postFireExpense.${id}`}]})
+    expect(expense.sources).toHaveLength(1)
+    expect(result.rows.find(row => row.age === 60)!.annualDetails!.postFire).toContainEqual(expect.objectContaining({kind:'expense',id,nominal:6000}))
+    const funding = explanation('funding.purchase:60.withdrawalTax',60)
+    expect(funding.sources).toContainEqual(expect.objectContaining({id:'purchase:60',granularity:'event'}))
+    expect(funding.rulePackage).toBeTruthy()
+    expect(explanation('tax',60).rulePackage).toBeTruthy()
+  })
   it('19: keeps exact recorded nominal contracts, native real values, zero off-years and working N/A', () => {
     const { model, row, at, result } = setup()
     const child = row('postFireIncome.legacy.shared')

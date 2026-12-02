@@ -150,6 +150,11 @@ test('accepted imported IDs and 58-character French names retain readable money,
     await expect(yearRow).toBeFocused()
     await expect(yearRow).toContainText('6 000,25')
     expect(await yearRow.evaluate(node => {
+      const token=node.getAttribute('aria-describedby')!
+      return !/\s/.test(token) && [...document.querySelectorAll('[id]')].filter(element => element.id===token).length===1
+        && document.getElementById(token)===node.lastElementChild
+    })).toBe(true)
+    expect(await yearRow.evaluate(node => {
       const label=node.firstElementChild!, amount=node.lastElementChild!
       return label.scrollWidth <= label.clientWidth + 1 && label.getBoundingClientRect().right <= amount.getBoundingClientRect().left
     })).toBe(true)
@@ -201,6 +206,92 @@ test('global expense shortcut skips scheduled zero while item timeline retains i
   await (await prepareProfessionalTarget(zeroTimeline)).click()
   await detail.getByRole('button',{name:'Hide details'}).click()
   await expect(dialog.getByRole('button',{name:/First extra expense/})).toHaveCount(0)
+})
+
+test('expense shortcut clears the previous income inspection and retains visible keyboard focus', async ({page},info) => {
+  await seed(page)
+  await page.evaluate(async () => {
+    const {useStore}=await import('/src/store.ts')
+    const state=useStore.getState(), item=state.inputs.postFireExpenses![0]
+    state.set({postFireExpenses:[{...item,id:'zero',name:'Early zero',annualAmount:0},
+      {...item,id:'positive',schedule:{mode:'list',ages:[57]}}]})
+  })
+  const timeline=page.locator('.post-fire-timeline-row.income').first().getByRole('button')
+  await (await prepareProfessionalTarget(timeline)).focus()
+  await page.keyboard.press('Enter')
+  const dialog=page.locator('.annual-sheet-dialog'), detail=dialog.locator('.annual-sheet-detail:visible')
+  await expect(detail.getByRole('heading')).toContainText('2045')
+  await expect(detail).toBeFocused()
+  const phone=info.project.name.startsWith('mobile')
+  // The nested phone detail traps focus until dismissed; desktop controls stay available.
+  if (phone) await page.keyboard.press('Escape')
+  const shortcut=dialog.getByRole('button',{name:'First extra expense (2042)'})
+  await shortcut.focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog.getByRole('combobox',{name:'Jump to year'})).toHaveValue('2042')
+  await expect(detail).toHaveCount(0)
+  await expect(dialog.locator('.annual-sheet-selected')).toHaveCount(0)
+  await expect(dialog.getByRole('button',{name:/Extra expenses after FIRE details/}).filter({visible:true})).toHaveAttribute('aria-expanded','true')
+  await expect(shortcut).toBeFocused()
+  expect(await shortcut.evaluate(node=>{
+    const r=node.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+    return r.width>0 && r.height>0 && node.contains(hit)
+  })).toBe(true)
+  await page.screenshot({path:info.outputPath('shortcut-cleared-visible-focus.png'),animations:'disabled'})
+  const inspect=dialog.getByRole('button',{name:/Inspect row: SUN PAR premium.*2042/}).filter({visible:true})
+  await expect(inspect).toBeInViewport()
+  await inspect.focus()
+  await page.keyboard.press('Enter')
+  await expect(detail.getByRole('heading')).toContainText('SUN PAR premium')
+  await expect(detail.getByRole('heading')).toContainText('2042')
+  if (phone) await page.keyboard.press('Escape')
+  else { await detail.getByRole('button',{name:'Hide details'}).focus(); await page.keyboard.press('Enter') }
+  await expect(inspect).toBeFocused()
+  await expect(inspect).toBeInViewport()
+  await page.screenshot({path:info.outputPath('shortcut-next-inspect-return.png'),animations:'disabled'})
+  await page.keyboard.press('Escape')
+  await expect(timeline).toBeFocused()
+})
+
+test('funded purchase keeps imported item explanation sources equivalent to control', async ({page},info) => {
+  await seed(page)
+  const proof=await page.evaluate(async()=>{
+    const {useStore}=await import('/src/store.ts')
+    const {assertLegacyInputs}=await import('/src/engine/modelValidation.ts')
+    const {validateInputs}=await import('/src/engine/validate.ts')
+    const {runProjection}=await import('/src/engine/index.ts')
+    const {legacyAnnualSheet}=await import('/src/legacyAnnualSheet.ts')
+    const state=useStore.getState(), item=state.inputs.postFireIncomes![0]
+    const inputs={...state.inputs,principalResidence:{mode:'planned' as const,buyAtAge:60,price:200000,downPayment:200000,
+      appreciation:.02,netHoldingCostChange:0,annualMortgagePayment:0,mortgageYears:0,hbp:false,sellAtAge:null},
+      postFireIncomes:[{...item,id:'purchase:60.withdrawalTax',name:'Imported annuity'},{...item,id:'control',name:'Imported annuity'}]}
+    assertLegacyInputs(inputs)
+    const errors=validateInputs(inputs).filter(issue=>issue.severity==='error')
+    if(errors.length) throw Error(JSON.stringify(errors))
+    state.set(inputs)
+    const result=runProjection(inputs,undefined,undefined,{captureAnnualDetails:true})
+    const d=result.rows.find(row=>row.age===60)!.annualDetails!
+    const model=legacyAnnualSheet(result,inputs,{scenarioId:'test',revision:1})
+    return {funding:d.funding.map(f=>f.eventId),
+      imported:model.resolveExplanation!(`${d.year}:postFireIncome.purchase:60.withdrawalTax`),
+      control:model.resolveExplanation!(`${d.year}:postFireIncome.control`),
+      legacy:model.resolveExplanation!(`${d.year}:funding.purchase:60.withdrawalTax`)}
+  })
+  expect(proof.funding).toContain('purchase:60')
+  expect(proof.imported).toEqual({...proof.control,sources:[{...proof.control!.sources![0],id:'postFireIncome.purchase:60.withdrawalTax'}]})
+  expect(proof.imported!.sources).toHaveLength(1)
+  expect(proof.imported!.rulePackage).toBeUndefined()
+  expect(proof.imported!.taxYear).toBeUndefined()
+  expect(proof.imported!.limitations).toEqual([])
+  expect(proof.legacy!.sources).toContainEqual(expect.objectContaining({id:'purchase:60',granularity:'event'}))
+  expect(proof.legacy!.rulePackage).toBeTruthy()
+  const timeline=page.locator('.post-fire-timeline-row.income').first().getByRole('button')
+  await (await prepareProfessionalTarget(timeline)).click()
+  const detail=page.locator('.annual-sheet-detail:visible')
+  await expect(detail).toContainText('Sources: Imported annuity · You · Not taxable (Year)')
+  await expect(detail).not.toContainText('Rule package:')
+  await expect(detail).not.toContainText('Principal residence (Event)')
+  await page.screenshot({path:info.outputPath('opaque-item-sources.png'),animations:'disabled'})
 })
 
 test('real display and restored Scenario A retain kind identity and zero partner occurrence schedules', async ({ page }, info) => {
