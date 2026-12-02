@@ -8,6 +8,7 @@ Typography uses Inter and the display, title, heading, body, ui, meta, caption a
 
 Shared primitives live in `src/ui/index.tsx`, with styles in `src/ui/ui.css`:
 
+- `Switch`: native checkbox with `role="switch"`, checked state, keyboard Space behavior and a 36×20 visual track inside a 44px target.
 - `Button`: primary, secondary, ghost, danger and link; md and sm; disabled and width-preserving loading states; forwards refs and native button attributes.
 - `Segmented`: equal-width button or tab mode. Button mode exposes `aria-pressed`; tab mode exposes `aria-selected` and roving focus with arrows, Home and End. Existing caller keyboard handlers take precedence when they prevent the event.
 - `Field`: preserves a wrapping label or an explicit `htmlFor`, with `as="div"` for separately labelled controls. Validation and source text retain their existing associations.
@@ -16,6 +17,8 @@ Shared primitives live in `src/ui/index.tsx`, with styles in `src/ui/ui.css`:
 - `Callout`: info, warn and example, full border and a decorative icon. The `as` prop preserves existing paragraph, fieldset or section semantics.
 - `Disclosure`: native details/summary semantics, including existing controlled open state and onToggle handlers.
 - `Sheet`: named modal dialog, scrim and Escape dismissal, trapped focus, scroll locking and trigger focus restoration; a desktop drawer and mobile bottom sheet.
+
+Post-FIRE editors live in `src/components/postFire/`. `PostFireItemCard` shares guided and Professional densities, uses kind plus ID for local identity, focuses the name when opened and restores the Edit button when closed. The guided label column is 200px; Professional retains the 150px control column. Phone fields stack with 48px inputs and 44px action targets. The household context accepts current ages and the plan base year for calendar previews. Partner-owned items retained after partner removal expose the owner correction even in single mode. Professional edits use the existing store setter and do not confirm guided answer metadata. Invalid numeric drafts remain local so persisted v11 plans always keep finite numbers; Done and switching to another item remain blocked until correction or Cancel. `ScheduleEditor` provides range and chip-list entry, conversion by the greatest common divisor of age gaps, and a preview of the resulting occurrence count.
 
 Responsive widths are phone ≤640px, tablet 641–1099px and desktop ≥1100px. The guided questionnaire uses a 248px directory, up to 640px question column and 40px gaps; its 300px help rail appears at ≥1280px. The center column shrinks to fit at 1280px. Tablet uses a single column with the existing directory toggle. Container queries remain appropriate for narrow result and tax-facts columns. The annual table also retains its short-window height query so browser zoom cannot hide the table.
 

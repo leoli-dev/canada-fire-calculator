@@ -67,7 +67,8 @@
       "estimates_one": "{{count}} estimate",
       "estimates_other": "{{count}} estimates",
       "needsReview": "Needs review",
-      "none": "None"
+      "none": "None",
+      "postFire": "Extra cash flows after FIRE"
     },
     "annual": {
       "view": "Annual view",
@@ -2035,7 +2036,68 @@
       "annual": "Annual tables and exports are unavailable for plans with extra cash flows after FIRE until their breakdown is updated. The projection includes these amounts.",
       "comparison": "Scenario comparison is unavailable because extra cash flows in a saved plan need correction. You can restore a consistent saved plan.",
       "summary": "The spending figure is yearly living costs. Extra expenses after FIRE are added to that amount, and the projection includes both extra income and expenses."
-    }
+    },
+    "income": {
+      "title": "Extra income after FIRE"
+    },
+    "expense": {
+      "title": "Extra expenses after FIRE"
+    },
+    "default": {
+      "income": "Extra income {{n}}",
+      "expense": "Extra expense {{n}}"
+    },
+    "field": {
+      "name": "Name",
+      "owner": "Belongs to",
+      "ownerHint": "Ages are this person’s ages",
+      "amountNominal": "Amount per year (nominal)",
+      "amountReal": "Amount per year (today’s dollars)",
+      "years": "Years received or paid",
+      "indexed": "Grows with inflation",
+      "indexedHelp": "When on, the amount is in today’s dollars and rises with inflation each year. Insurance survival benefits and fixed annuities usually pay a set amount that never rises, so this is off by default.",
+      "taxable": "Count as taxable income",
+      "taxableHelp": "Taxed as ordinary income. It raises that year’s tax and can trigger the OAS recovery tax or reduce GIS."
+    },
+    "schedule": {
+      "range": "Range",
+      "list": "List ages",
+      "from": "From age",
+      "to": "To age",
+      "every": "Every",
+      "addAges": "Add ages",
+      "preview": "{{n}} times: ages {{first}} to {{last}}{{cadence}} ({{firstYear}} to {{lastYear}})",
+      "cadence": ", every {{n}} years",
+      "empty": "No years fall between FIRE and the plan’s last year.",
+      "yearly": ", yearly"
+    },
+    "add": {
+      "income": "Add income",
+      "expense": "Add expense"
+    },
+    "groupSummary": "{{incomes}} income · {{expenses}} expenses",
+    "ages": "yr",
+    "years": "yr",
+    "removeAge": "Remove age {{age}}",
+    "removeItem": "Remove {{name}}",
+    "remove": "Delete",
+    "done": "Done",
+    "cancel": "Cancel",
+    "unnamed": "Unnamed item",
+    "needsFix": "Needs changes",
+    "summary": "{{amount}} per year · {{ages}} · {{n}} times",
+    "ageRange": "ages {{first}} to {{last}}",
+    "indexed": "Grows with inflation",
+    "fixed": "Fixed amount",
+    "taxable": "Taxable",
+    "notTaxable": "Not taxable",
+    "limit": "Up to 20 items per type.",
+    "canonicalNotice": "This plan has extra cash flows after FIRE. The canonical ledger does not support them yet. If you turn it on, results will stop in the first year.",
+    "invalidDraft": "Enter a number before finishing.",
+    "invalidAges": "Enter ages as numbers separated by spaces or commas.",
+    "edit": "Edit",
+    "editItem": "Edit {{name}}",
+    "confirmRemove": "Remove this saved item from the plan?"
   },
   "valPostFireBeforeFire_self": "Age {{age}} is before your age in the FIRE year ({{fireAge}}).",
   "valPostFireAfterHorizon_self": "Age {{age}} is after your age in the plan’s last year ({{maxAge}}).",

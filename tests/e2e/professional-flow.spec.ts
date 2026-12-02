@@ -17,8 +17,8 @@ test('professional mode completes a representative household plan and scenario r
   test.skip(testInfo.project.name !== 'desktop')
 
   await chooseMode(page, 'professional')
-  await expect(page.locator('.input-form .professional-group')).toHaveCount(7)
-  expect(await page.locator('.input-form .professional-group').evaluateAll(groups => groups.map(group => (group as HTMLElement).dataset.group))).toEqual(['profile', 'saving', 'accounts', 'housing', 'benefits', 'tax', 'advanced'])
+  await expect(page.locator('.input-form .professional-group')).toHaveCount(8)
+  expect(await page.locator('.input-form .professional-group').evaluateAll(groups => groups.map(group => (group as HTMLElement).dataset.group))).toEqual(['profile', 'saving', 'accounts', 'housing', 'benefits', 'postFire', 'tax', 'advanced'])
   // Preserve the parent revision's complete initial control multiset, including hidden optional editors.
   const expectedControls = JSON.parse(readFileSync(new URL('./fixtures/professional-controls.json', import.meta.url), 'utf8'))
   const controls = await page.locator('.input-form').evaluate(form => [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input:not([type=hidden]), select, textarea')].map(element => {

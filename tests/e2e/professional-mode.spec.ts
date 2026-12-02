@@ -56,7 +56,7 @@ test('search, collapse, named groups, source help and phone field dimensions', a
   await expect(help).toBeFocused()
   await page.getByRole('button', { name: 'Collapse all' }).click()
   await expect(page.locator('.professional-group[open]')).toHaveCount(0)
-  await expect(page.locator('.professional-group')).toHaveCount(7)
+  await expect(page.locator('.professional-group')).toHaveCount(8)
   for (const group of await page.locator('.professional-group').all()) {
     await group.locator(':scope > summary').press('Enter')
     if (info.project.name === 'mobile-320') {

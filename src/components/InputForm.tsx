@@ -39,6 +39,7 @@ import { contentForField, professionalContentApplies } from '../content/fieldCon
 import { ProfessionalFieldHelp } from './FieldContentHelp'
 import { ProfessionalGroup } from './ProfessionalInputs'
 import { CanonicalEvidenceControl } from './CanonicalEvidenceControl'
+import { ProfessionalPostFire } from "./postFire/ProfessionalPostFire"
 import { TaxFactsPanel } from './TaxFactsPanel'
 
 const PROVINCES: Province[] = [
@@ -960,6 +961,7 @@ export function InputForm() {
         )}
 
       </ProfessionalGroup>
+      <ProfessionalPostFire issues={issues} />
       <ProfessionalGroup name="tax" title={t('ui.professional.tax')} summary={t('ui.conclusion.optional')}><TaxFactsPanel /></ProfessionalGroup>
       <ProfessionalGroup name="advanced" title={t('ui.professional.advanced')} summary={t(canonical?.deterministicProjection ? 'ui.professional.on' : 'ui.professional.off')}><CanonicalEvidenceControl embedded key={`${inputRevision}:${i18n.language}`} /></ProfessionalGroup>
 

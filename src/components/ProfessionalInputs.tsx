@@ -37,7 +37,7 @@ export function ProfessionalInputs({ children }: { children: ReactNode }) {
 }
 
 /** Keep editors mounted when a group closes or a search hides it, including uncommitted drafts. */
-export function ProfessionalGroup({ name, title, summary, fields = [], needsReview = false, children }: { name: string; title: string; summary?: string; fields?: readonly string[]; needsReview?: boolean; children: ReactNode }) {
+export function ProfessionalGroup({ name, title, summary, fields = [], needsReview = false, hasError = false, onClose, children }: { name: string; title: string; summary?: string; fields?: readonly string[]; needsReview?: boolean; hasError?: boolean; onClose?(): void; children: ReactNode }) {
   const { t } = useTranslation()
   const answerMeta = useStore(state => state.answerMeta)
   const [nestedFields, setNestedFields] = useState<string[]>([])
@@ -78,7 +78,7 @@ export function ProfessionalGroup({ name, title, summary, fields = [], needsRevi
       // Option lists are values, not field labels. Search only the visible label wording.
       const copy = field.cloneNode(true) as HTMLElement
       copy.querySelectorAll('input, select, textarea, .selected-value').forEach(node => node.remove())
-      const match = !query || titleMatches || containsQuery(copy.textContent ?? '')
+      const match = !query || titleMatches || containsQuery(field.closest<HTMLElement>("[data-search-text]")?.dataset.searchText ?? "") || containsQuery(copy.textContent ?? '')
       field.dataset.searchHidden = String(!match)
       if (match) {
         found = true
@@ -87,11 +87,12 @@ export function ProfessionalGroup({ name, title, summary, fields = [], needsRevi
         }
       }
     })
+    group.querySelectorAll<HTMLElement>("[data-search-text]").forEach(item => { if (query && containsQuery(item.dataset.searchText ?? "")) found = true })
     setMatches(found)
     if (query && found) group.open = true
   }, [query, title, children])
-  return <details ref={root} className="ui-disclosure professional-group" data-group={name} hidden={!matches} open={undefined}>
-    <summary><span>{title}</span><small>{summary ?? <>{status}{needsReview && status !== t('ui.professional.needsReview') && <> · {t('ui.professional.needsReview')}</>}{estimated > 0 && <> · <StatusChip status="est">{t('ui.professional.estimates', { count: estimated })}</StatusChip></>}</>}</small></summary>
+  return <details ref={root} className="ui-disclosure professional-group" data-group={name} hidden={!matches} open={undefined} onToggle={event => { if (event.target === event.currentTarget && !event.currentTarget.open) onClose?.() }}>
+    <summary><span>{title}</span><small>{hasError && <StatusChip status="bad">{t("postFire.needsFix")}</StatusChip>}{summary ?? <>{status}{needsReview && status !== t('ui.professional.needsReview') && <> · {t('ui.professional.needsReview')}</>}{estimated > 0 && <> · <StatusChip status="est">{t('ui.professional.estimates', { count: estimated })}</StatusChip></>}</>}</small></summary>
     <div role="group" aria-label={title} className="professional-group-body">{children}</div>
   </details>
 }

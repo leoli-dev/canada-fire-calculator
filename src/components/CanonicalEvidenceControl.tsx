@@ -44,6 +44,7 @@ export function CanonicalEvidenceControl({ showOptional = false, embedded = fals
   }
   return <Disclosure className="chart-card" data-testid="canonical-evidence" open={embedded || undefined}>
     <summary aria-label={showOptional ? t('canonical.title') : undefined}>{t('canonical.title')}{showOptional && <span className="canonical-optional" aria-hidden="true">{t('ui.conclusion.optional')}</span>}</summary>
+    {!!(state.inputs.postFireIncomes?.length || state.inputs.postFireExpenses?.length) && <p className="hint" data-testid="post-fire-canonical-notice">{t('postFire.canonicalNotice')}</p>}
     <p>{t('canonical.entryScope')}</p>
     <p>{t(state.canonical?.deterministicProjection ? 'canonical.selected' : 'canonical.optional')}</p>
     {state.canonical?.deterministicProjection && !state.canonical.deterministicProjection.estimateBudgetMode && <p className="hint">{t('canonical.priorModeUnavailable')}</p>}

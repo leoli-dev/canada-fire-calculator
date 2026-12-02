@@ -1,0 +1,43 @@
+.post-fire-list { display: grid; gap: var(--s-3); margin-block: var(--s-4); min-width: 0; }
+.post-fire-list h3 { font-size: var(--fs-ui); margin: 0; }
+.post-fire-item { min-width: 0; display: grid; gap: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); padding: var(--s-3); }
+.post-fire-item.editing { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.post-fire-item.has-error { border-color: var(--critical); box-shadow: inset 0 0 0 1px var(--critical); }
+.post-fire-item-header { display: flex; align-items: center; gap: var(--s-1); min-width: 0; flex-wrap: wrap; }
+.post-fire-item-name.ui-button { flex: 1; min-width: 0; padding: 0; text-align: left; justify-content: flex-start; overflow-wrap: anywhere; font-weight: 600; color: var(--ink); }
+.post-fire-remove.ui-button { color: var(--critical); }
+.post-fire-item p { margin: 0; }
+.post-fire-summary, .post-fire-preview { color: var(--ink-2); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.post-fire-tags { display: flex; flex-wrap: wrap; gap: var(--s-1); font-size: var(--fs-caption); }
+.post-fire-tags > span { border-radius: var(--r-pill); padding: var(--s-1) var(--s-2); background: var(--surface-2); }
+.post-fire-preview { background: var(--surface-2); border-radius: var(--r-control); padding: var(--s-2); }
+.post-fire-age-bar { height: 24px; position: relative; margin: 0 var(--s-1); }
+.post-fire-age-bar::before { content: ''; position: absolute; top: 12px; width: 100%; height: 1px; background: var(--line-strong); }
+.post-fire-age-bar i { position: absolute; top: 8px; width: 6px; height: 10px; transform: translateX(-50%); border-radius: 2px; background: var(--accent); }
+.post-fire-item .field { margin: 0; }
+.post-fire-item .post-fire-issues { grid-column: 1 / -1; display: grid; }
+.post-fire-issues:empty { display: none; }
+.post-fire-schedule { display: grid; gap: var(--s-2); min-width: 0; }
+.post-fire-schedule .ui-segmented { min-width: 0; }
+.post-fire-range { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.post-fire-item .post-fire-range-field.ui-field, .post-fire-item .post-fire-list-field.ui-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-1); margin: 0; align-content: start; }
+.post-fire-range-field > span:first-child { font-size: var(--fs-caption); color: var(--ink-2); }
+.post-fire-unit { display: flex; align-items: center; position: relative; min-width: 0; }
+.post-fire-item .post-fire-unit input { padding-right: calc(3ch + var(--s-4)); min-width: 0; appearance: textfield; }
+.post-fire-unit input::-webkit-inner-spin-button { appearance: none; }
+.post-fire-unit > span { position: absolute; right: var(--s-2); font-size: var(--fs-caption); color: var(--ink-2); pointer-events: none; }
+.post-fire-age-chips { display: flex; gap: var(--s-1); flex-wrap: wrap; min-width: 0; border: 1px solid var(--line-strong); border-radius: var(--r-control); padding: var(--s-1); }
+.post-fire-age-chips input { flex: 1; width: 80px; min-width: 60px; }
+.post-fire-bad-age.ui-button { color: var(--critical); box-shadow: inset 0 0 0 1px var(--critical); }
+.post-fire-item .post-fire-toggle.ui-field { display: flex; gap: var(--s-2); align-items: center; min-height: var(--h-touch); margin: 0; }
+.post-fire-item .post-fire-toggle.ui-field > input.ui-switch[type='checkbox'] { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; }
+.post-fire-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
+.post-fire-guided .field.ui-field { grid-template-columns: 200px minmax(0, 1fr); }
+.post-fire-guided .post-fire-range-field.ui-field { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 640px) {
+  .post-fire-item .field.ui-field { grid-template-columns: minmax(0, 1fr); }
+  .post-fire-item .ui-button { min-height: var(--h-touch); }
+  .post-fire-item .post-fire-toggle.ui-field { display: flex; }
+  .post-fire-range { grid-template-columns: minmax(0, 1fr); }
+  .post-fire-item input:not([type='checkbox']) { min-height: var(--h-touch-primary); font-size: var(--fs-body); }
+}
