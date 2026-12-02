@@ -8,6 +8,8 @@
 .chart-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .chart-heading h3 { flex: 1 1 200px; min-width: 0; }
 .chart-heading .chart-legend { margin-left: auto; max-width: 100%; }
+.chart-heading .chart-basis { flex-shrink: 0; }
+.chart-basis .ui-button { min-height: 32px; padding: 4px 10px; font-size: var(--fs-meta); white-space: nowrap; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 12px; }
 .chart-legend .ui-button { padding: 4px 8px; gap: 6px; font-size: var(--fs-meta); min-height: 32px; color: var(--ink); background: var(--surface); border-color: var(--line-strong); }
 .chart-legend .ui-button[aria-pressed='false'] { background: var(--surface-2); text-decoration: line-through; }

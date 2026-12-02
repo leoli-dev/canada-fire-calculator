@@ -19,12 +19,15 @@ import {
 import type { ProjectionResult } from '../engine'
 import { useCad, useCadCompact, useCadDetail } from '../format'
 import { Jargon } from './Jargon'
+import { useStore } from '../store'
+import { Button, Segmented } from '../ui'
 
 
 export function IncomeChart(props: {
   result: ProjectionResult
   fireAge: number
   scale?: (age: number) => number
+  inflation?: number
   itemNames?: Record<string, string>
 }) {
   const { t } = useTranslation()
@@ -36,6 +39,8 @@ export function IncomeChart(props: {
   const detailCad = useCadDetail()
   const cadTick = useCadCompact()
   const k = props.scale ?? (() => 1)
+  const displayMode = useStore(s => s.displayMode)
+  const setDisplayMode = useStore(s => s.setDisplayMode)
   const data = incomeChartData(props.result, k)
 
   const hasPostFireIncome = data.some(d => d.postFireIncome > 0)
@@ -104,6 +109,10 @@ export function IncomeChart(props: {
   return (
     <div className="chart-card">
       <div className="chart-heading"><h3 id={`${id}-title`}>{t('incomeChartTitle')}</h3>
+      <Segmented className="chart-basis" aria-label={t('displayModeLabel')} data-testid="income-chart-basis">
+        <Button size="sm" aria-pressed={displayMode === 'real'} onClick={() => setDisplayMode('real')}>{t('ui.results.basisReal')}</Button>
+        <Button size="sm" aria-pressed={displayMode === 'nominal'} onClick={() => setDisplayMode('nominal')}>{t('ui.results.basisNominal')}</Button>
+      </Segmented>
       <ChartLegend title={t('incomeChartTitle')} series={series} hidden={hidden} toggle={toggle} />
       </div>
       {/* FE-45: the chart is one image to assistive tech, described in words. */}
@@ -166,7 +175,9 @@ export function IncomeChart(props: {
         </ComposedChart>
       </ResponsiveContainer>
       </div>
-      <p className="chart-currency">{t('ui.results.currency')}</p>
+      <p className="chart-currency">{displayMode === 'nominal'
+        ? t('ui.results.basisNominalNote', { pct: ((props.inflation ?? 0.021) * 100).toFixed(1) })
+        : t('ui.results.basisRealNote')}</p>
       <p className="hint"><Jargon text={t('incomeChartNote')} /></p>
       {hasPostFireExpense && <p className="hint">{t('postFire.chartNote')}</p>}
     </div>

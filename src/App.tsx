@@ -279,7 +279,7 @@ export default function App() {
             </p>
           )}
           </ResultSection>
-          <ResultSection id="income"><IncomeChart result={result} fireAge={inputs.fireAge} scale={scale} itemNames={Object.fromEntries([
+          <ResultSection id="income"><IncomeChart result={result} fireAge={inputs.fireAge} scale={scale} inflation={inflation} itemNames={Object.fromEntries([
             ...(inputs.postFireIncomes ?? []).map(item => [`income.${item.id}`, item.name]),
             ...(inputs.postFireExpenses ?? []).map(item => [`expense.${item.id}`, item.name]),
           ])} /><PostFireCashFlowsCard result={result} inputs={inputs} onOpenAnnual={destination => setAnnualToken({ revision: inputRevision, result: selected, entryMode, destination })} /></ResultSection>
