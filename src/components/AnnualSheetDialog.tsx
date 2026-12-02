@@ -77,7 +77,13 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
     if (!changed || !selection) return
     // Moving between the nested Sheet and desktop inspector unmounts the
     // focused panel. Re-establish focus after the old trap releases it.
-    const frame = requestAnimationFrame(() => detail.current?.querySelector<HTMLButtonElement>('button')?.focus())
+    const frame = requestAnimationFrame(() => {
+      detail.current?.querySelector<HTMLButtonElement>('button')?.focus()
+      // The released phone Sheet can focus a sticky Table Inspect button and
+      // scroll the year away after the layout reveal. Repeat that same jump
+      // once its focus trap has gone, while the desktop detail stays open.
+      if (!phone) jump(selection.year, selection.row.id)
+    })
     return () => cancelAnimationFrame(frame)
   }, [phone, selection])
   const [jumpReason, setJumpReason] = useState('')
@@ -132,7 +138,11 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
       const opener = timelineRow ? Array.from(document.querySelectorAll<HTMLElement>('[data-annual-row]')).find(element => element.dataset.annualRow === timelineRow) : trigger
       const target = rendered(opener) ? opener : document.getElementById('phone-results-tab')
       if (rendered(target)) {
-        if (viewport() !== openingViewport || target !== opener) target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        if (viewport() !== openingViewport || target !== opener) {
+          // Center a live timeline opener after rotation so the Results sticky
+          // navigation cannot cover its restored focus cue.
+          target.scrollIntoView({ block: timelineRow && target === opener ? 'center' : 'nearest', inline: 'nearest' })
+        }
         target.focus({ preventScroll: true })
       }
       if (viewport() === openingViewport && target === opener) window.scrollTo(scrollX, scrollY)
