@@ -223,6 +223,7 @@ export function ResultsPanel(props: { inputs: Inputs; result: ProjectionResult; 
             <Button variant="secondary" size="sm" type="button" className="text-action" onClick={() => setMode('when')}>{t('nextStepEarliest')}</Button>
             <Button variant="secondary" size="sm" type="button" className="text-action" data-testid="next-step-sustainable" onClick={() => setSustainableRun({ answer: maxSustainableSpending(inputs, canonical), inputs, canonical })}>{t('nextStepSustainable')}</Button>
             {sustainable?.status === 'solved' && sustainable.value !== null && <p data-testid="next-step-sustainable-answer">{t('nextStepSustainableAnswer', { amount: cad(sustainable.value), age: inputs.lifeExpectancy })}</p>}
+            {sustainable?.status === 'solved' && result.rows.some(row => row.postFireExpense > 0) && <p className="hint">{t('postFire.sustainableNote')}</p>}
             {sustainable && sustainable.status !== 'solved' && <p className="hint">{t(`solver_${sustainable.status}`)}</p>}
           </div>}
           {result.unfundedObligations.length > 0 && <ul className="funding-gaps">
@@ -256,6 +257,7 @@ export function ResultsPanel(props: { inputs: Inputs; result: ProjectionResult; 
                 <span className="hint"> ({t('currentSpending')}: {cad(inputs.retirementSpending)})</span>
               </p>
               <p className="hint"><Jargon text={t('dwzNote')} /></p>
+              {result.rows.some(row => row.postFireExpense > 0) && <p className="hint">{t('postFire.sustainableNote')}</p>}
               <p className="dwz-warning"><Jargon text={t('dwzRiskWarning')} /></p>
             </>
           )}

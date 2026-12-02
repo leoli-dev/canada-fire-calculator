@@ -1,6 +1,6 @@
 import { refreshCanonicalFromLegacy } from '../../engine/migration'
 // @vitest-environment jsdom
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { DEFAULT_INPUTS, useStore } from '../../store'
 import { runProjection, type Inputs, type PostFireIncome } from '../../engine'
@@ -9,6 +9,8 @@ import { TaxChart } from '../TaxChart'
 import { YearTable } from '../YearTable'
 import { ScenarioCard } from '../ScenarioCard'
 import { setLanguage } from '../../i18n'
+import { incomeChartData } from '../../postFireResults'
+vi.mock('recharts', async importOriginal => ({ ...await importOriginal<typeof import('recharts')>(), ResponsiveContainer: () => null }))
 
 const original = useStore.getState()
 afterEach(async () => { cleanup(); useStore.setState(original, true); await setLanguage('en') })
@@ -18,19 +20,15 @@ const inputs: Inputs = { ...DEFAULT_INPUTS, currentAge: 60, fireAge: 60, lifeExp
   annualSavings: 0, retirementSpending: 50000, cppAnnualAt65: 0, oasAnnualAt65: 0,
   balances: { tfsa: 100000, rrsp: 0, nonReg: 0 }, nonRegBook: 0, strategy: 'tfsaFirst', returns: { tfsa: 0, rrsp: 0, nonReg: 0 } }
 
-it.each(['en', 'fr', 'zh'])('guards unreconciled breakdowns with translated explanations in %s', async language => {
+it.each(['en', 'fr', 'zh'])('renders reconciled result breakdowns in %s', async language => {
   await setLanguage(language)
   const cash = { ...inputs, postFireIncomes: [item], postFireExpenses: [{ ...item, annualAmount: 10000 }] }
   const result = runProjection(cash)
   render(<><IncomeChart result={result} fireAge={60} /><TaxChart result={runProjection({ ...cash, postFireIncomes: [{ ...item, taxable: true }] })} inputs={cash} /><YearTable result={result} inputs={cash} /></>)
-  for (const surface of ['income', 'tax', 'annual']) {
-    const notice = screen.getByTestId(`post-fire-pending-${surface}`)
-    expect(notice.textContent).toContain('FIRE')
-    expect(notice.textContent).not.toContain('postFire.pending')
-    expect(notice.textContent).not.toMatch(/[—–]/)
-  }
-  expect(screen.queryByRole('table')).toBeNull()
-  expect(document.querySelector('.recharts-wrapper')).toBeNull()
+  for (const surface of ['income', 'tax', 'annual']) expect(screen.queryByTestId(`post-fire-pending-${surface}`)).toBeNull()
+  expect(screen.getByRole('table', { hidden: true })).toBeTruthy()
+  expect(document.querySelector('[data-series="postFireIncome"]')).toBeTruthy()
+  expect(document.querySelector('[data-series="postFireExpense"]')).toBeTruthy()
 })
 
 it('retains zero amount annual tables and item free behavior', () => {
@@ -40,7 +38,7 @@ it('retains zero amount annual tables and item free behavior', () => {
   expect(screen.queryByTestId('post-fire-pending-annual')).toBeNull()
 })
 
-it('guards an expense-only surplus without labelling all pension cash as spending demand', () => {
+it('renders expense-only surplus without labelling all pension cash as spending demand', () => {
   const cash = { ...inputs, pension: { annualAmount: 100000, startAge: 60, indexation: 1, bridgeAnnual: 0 },
     postFireExpenses: [{ ...item, annualAmount: 10000 }] }
   const result = runProjection(cash, undefined, undefined, { captureAnnualDetails: true })
@@ -51,8 +49,8 @@ it('guards an expense-only surplus without labelling all pension cash as spendin
   expect(result.rows[0].annualDetails!.spendingTarget! + result.rows[0].tax).toBeLessThan(100000)
   expect(result.rows[0].netCash).toBeGreaterThan(60000)
   render(<IncomeChart result={result} fireAge={60} />)
-  expect(screen.getByTestId('post-fire-pending-income')).toBeTruthy()
-  expect(document.querySelector('.recharts-wrapper')).toBeNull()
+  expect(screen.queryByTestId('post-fire-pending-income')).toBeNull()
+  expect(incomeChartData(result)[0].need).toBe(Math.round(60000 + result.rows[0].tax))
 })
 
 it('compares actual Scenario A outcomes and final net worth for valid extra cash flows', () => {

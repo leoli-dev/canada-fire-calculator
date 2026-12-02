@@ -13,6 +13,7 @@ import { WithdrawalOrderCard } from './components/WithdrawalOrderCard'
 import { ProjectionChart } from './components/ProjectionChart'
 import { BenefitCategoryPanel } from './components/BenefitCategoryPanel'
 import { IncomeChart } from './components/IncomeChart'
+import { PostFireCashFlowsCard } from './components/PostFireCashFlowsCard'
 import { TaxChart } from './components/TaxChart'
 import { YearTable } from './components/YearTable'
 import { ResultsPanel } from './components/ResultsPanel'
@@ -278,7 +279,10 @@ export default function App() {
             </p>
           )}
           </ResultSection>
-          <ResultSection id="income"><IncomeChart result={result} fireAge={inputs.fireAge} scale={scale} /></ResultSection>
+          <ResultSection id="income"><IncomeChart result={result} fireAge={inputs.fireAge} scale={scale} itemNames={Object.fromEntries([
+            ...(inputs.postFireIncomes ?? []).map(item => [`income.${item.id}`, item.name]),
+            ...(inputs.postFireExpenses ?? []).map(item => [`expense.${item.id}`, item.name]),
+          ])} /><PostFireCashFlowsCard result={result} inputs={inputs} /></ResultSection>
           {/* BE-26 A: the GIS/Allowance household row is stated, not implied. */}
           <ResultSection id="benefits"><BenefitCategoryPanel inputs={inputs} result={result} /></ResultSection>
           {!precisionBlocked && <ResultSection id="tax">

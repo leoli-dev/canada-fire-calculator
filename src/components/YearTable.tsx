@@ -1,4 +1,3 @@
-import { PostFirePending } from './PostFirePending'
 import { Disclosure, StatusChip } from '../ui'
 import { useTranslation } from 'react-i18next'
 import { marginalRate, type Inputs, type ProjectionResult } from '../engine'
@@ -13,7 +12,6 @@ import { Jargon } from './Jargon'
 export function YearTable(props: { result: ProjectionResult; inputs: Inputs }) {
   const { t } = useTranslation()
   const cad = useCad()
-  if (props.result.rows.some(row => row.postFireIncome)) return <PostFirePending surface="annual" />
   const rows = props.result.rows.filter((r) => r.phase !== 'accumulation')
   if (rows.length === 0) return null
   const hasGis = rows.some((r) => r.gis > 0)
@@ -41,6 +39,8 @@ export function YearTable(props: { result: ProjectionResult; inputs: Inputs }) {
               {hasCcb && <th><Jargon text={t('ccbLabel')} /></th>}
               {hasRent && <th><Jargon text={t('rentLabel')} /></th>}
               {hasExtra && <th><Jargon text={t('extraIncomeLabel')} /></th>}
+              <th>{t('postFireIncomeLabel')}</th>
+              <th>{t('postFireExpenseLabel')}</th>
               <th>{t('colGross')}</th>
               <th>{t('taxLabel')}</th>
               {hasDebt && <th><Jargon text={t('debtPaymentCol')} /></th>}
@@ -53,7 +53,7 @@ export function YearTable(props: { result: ProjectionResult; inputs: Inputs }) {
             {rows.map((r) => {
               const gross =
                 r.withdrawals.rrsp + r.withdrawals.nonReg + r.withdrawals.tfsa +
-                r.cpp + r.oas + r.gis + r.ccb + r.rent + r.extraIncome
+                r.cpp + r.oas + r.gis + r.ccb + r.rent + r.extraIncome + r.postFireIncome
               const rate = marginalRate(r.taxablePerPerson, props.inputs.province)
               return (
                 <tr key={r.age} className={r.phase === 'pension' ? '' : 'bridge-row'}>
@@ -70,6 +70,8 @@ export function YearTable(props: { result: ProjectionResult; inputs: Inputs }) {
                   {hasCcb && <td className="num">{cad(r.ccb)}</td>}
                   {hasRent && <td className="num">{cad(r.rent)}</td>}
                   {hasExtra && <td className="num">{cad(r.extraIncome)}</td>}
+                  <td className="num">{cad(r.postFireIncome)}</td>
+                  <td className="num">{cad(r.postFireExpense)}</td>
                   <td className="num strong">{cad(gross)}</td>
                   <td className="num">{cad(r.tax)}</td>
                   {hasDebt && <td className="num">{cad(r.debtPayment)}</td>}

@@ -2062,7 +2062,7 @@
     "pending": {
       "income": "Ce graphique des revenus est indisponible pour les plans avec des flux après FIRE tant que son détail n’est pas mis à jour. La projection inclut ces montants.",
       "tax": "Ce détail fiscal est indisponible pour les plans avec des flux après FIRE tant que ses sources ne sont pas mises à jour. La projection inclut l’impôt résultant.",
-      "annual": "Les tableaux annuels et exports sont indisponibles pour les plans avec des flux après FIRE tant que leur détail n’est pas mis à jour. La projection inclut ces montants.",
+      "annual": "La feuille annuelle détaillée et son export sont indisponibles pour les plans avec des flux après FIRE tant que ce détail n’est pas mis à jour. La projection inclut ces montants.",
       "comparison": "La comparaison est indisponible car les flux supplémentaires d’un plan doivent être corrigés. Vous pouvez restaurer un plan cohérent.",
       "summary": "Le montant des dépenses correspond au coût de la vie annuel. Les dépenses après FIRE s’y ajoutent. La projection inclut les revenus et dépenses supplémentaires."
     },
@@ -2144,7 +2144,36 @@
       "clock_one": "{{count}} élément enregistré · Corrigez les âges pour calculer le total",
       "clock_other": "{{count}} éléments enregistrés · Corrigez les âges pour calculer le total"
     },
-    "unsure": "Pas encore sûr"
+    "unsure": "Pas encore sûr",
+    "sustainableNote": "Les dépenses supplémentaires restent payées; seul le coût de la vie change.",
+    "chartNote": "Les barres sous zéro sont les dépenses après FIRE. Elles sont incluses dans la ligne « requis » et peuvent augmenter les retraits de vos comptes.",
+    "incomeSummary_one": "Des revenus après FIRE sont reçus pendant {{count}} année.",
+    "incomeSummary_other": "Des revenus après FIRE sont reçus pendant {{count}} années.",
+    "expenseSummary": "Les dépenses supplémentaires culminent à {{age}} ans : {{amount}}.",
+    "ownerSelf": "Vous",
+    "ownerPartner": "Conjoint",
+    "card": {
+      "title": "Flux supplémentaires après FIRE",
+      "count_one": "{{count}} élément",
+      "count_other": "{{count}} éléments",
+      "rowTotal_one": "{{count}} fois · Nominal {{amount}}",
+      "rowTotal_other": "{{count}} fois · Nominal {{amount}}",
+      "open": "Voir {{name}} dans le détail annuel",
+      "incomeTotal": "Total des revenus (dollars d’aujourd’hui)",
+      "taxableTotal": "Dont imposable",
+      "expenseTotal": "Total des dépenses (dollars d’aujourd’hui)",
+      "peak": "Année de dépenses maximales",
+      "peakValue": "{{age}} ans · {{amount}}",
+      "basis": "Les lignes totalisent les montants nominaux du contrat. Les totaux sont en dollars d’aujourd’hui; les revenus indexés suivent l’inflation.",
+      "annualPending": "La navigation vers chaque élément sera disponible après la mise à jour du détail annuel.",
+      "name": "Nom",
+      "type": "Type",
+      "owner": "Titulaire",
+      "ages": "Âges du titulaire",
+      "countColumn": "Occurrences",
+      "nominal": "Total nominal",
+      "real": "Total en dollars d’aujourd’hui"
+    }
   },
   "valPostFireBeforeFire_self": "L’âge {{age}} précède votre âge à l’année FIRE ({{fireAge}} ans).",
   "valPostFireAfterHorizon_self": "L’âge {{age}} dépasse votre âge à la dernière année du plan ({{maxAge}} ans).",
@@ -2154,5 +2183,7 @@
   "valPostFireAmountMax": "Entrez un montant maximal de {{max}} CAD par occurrence.",
   "valPostFireAnnualLimit": "Après conversion, les flux dépassent le montant annuel pris en charge. Réduisez les montants ou vérifiez l’inflation.",
   "valPostFireCopies": "Les copies du plan diffèrent sur les flux après FIRE. Restaurez un plan cohérent avant de calculer.",
-  "valPostFireNominal": "Le flux prévu ne peut être représenté en dollars nominaux. Réduisez le montant ou vérifiez l’inflation."
+  "valPostFireNominal": "Le flux prévu ne peut être représenté en dollars nominaux. Réduisez le montant ou vérifiez l’inflation.",
+  "postFireIncomeLabel": "Revenus après FIRE",
+  "postFireExpenseLabel": "Dépenses après FIRE"
 }
