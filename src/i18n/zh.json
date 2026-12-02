@@ -91,6 +91,10 @@
       "annual": "逐年财务明细",
       "series": "{{title}}的数据系列",
       "currency": "金额以加元 (CAD) 表示。",
+      "basisReal": "今日币值",
+      "basisNominal": "含通胀",
+      "basisRealNote": "金额以加元 (CAD) 表示，按今天的购买力计算，已扣除通胀。",
+      "basisNominalNote": "金额以加元 (CAD) 表示，按每年 {{rate}} 通胀折算为当年的名义金额。",
       "unfunded": "从{{age}}岁起资金不足"
     }
   },

@@ -91,6 +91,10 @@
       "annual": "Détails financiers annuels",
       "series": "Séries pour {{title}}",
       "currency": "Montants en dollars canadiens (CAD).",
+      "basisReal": "Dollars actuels",
+      "basisNominal": "Avec inflation",
+      "basisRealNote": "Montants en dollars canadiens (CAD), en dollars d’aujourd’hui.",
+      "basisNominalNote": "Montants en dollars canadiens (CAD), en dollars courants avec une inflation de {{rate}} par an.",
       "unfunded": "Non financé dès {{age}} ans"
     }
   },
