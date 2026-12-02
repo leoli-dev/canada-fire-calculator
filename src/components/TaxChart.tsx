@@ -1,4 +1,3 @@
-import { PostFirePending } from './PostFirePending'
 import { ChartLegend, useChartSeries, type ChartSeries } from './ChartLegend'
 import { useChartColors } from '../chartColors'
 import { useId } from 'react'
@@ -18,7 +17,7 @@ import { useCad, useCadCompact } from '../format'
 import { Jargon } from './Jargon'
 
 
-const SOURCE_KEYS = ['rrsp', 'nonReg', 'cpp', 'oas', 'property', 'extraIncome', 'pension'] as const
+const SOURCE_KEYS = ['rrsp', 'nonReg', 'cpp', 'oas', 'property', 'extraIncome', 'pension', 'postFireIncome'] as const
 type SourceKey = (typeof SOURCE_KEYS)[number]
 
 interface TaxChartRow {
@@ -33,6 +32,8 @@ interface TaxChartRow {
   oas: number
   property: number
   extraIncome: number
+  postFireIncome: number
+  taxablePostFireIncome: number
   pension: number
   taxableRrsp: number
   taxableNonReg: number
@@ -51,6 +52,7 @@ const TAXABLE_KEY: Record<SourceKey, keyof TaxChartRow> = {
   property: 'taxableProperty',
   extraIncome: 'taxableExtraIncome',
   pension: 'taxablePension',
+  postFireIncome: 'taxablePostFireIncome',
 }
 
 /**
@@ -75,7 +77,6 @@ export function TaxChart(props: {
   const cadTick = useCadCompact()
   const k = props.scale ?? (() => 1)
   const persons = props.inputs.partner ? 2 : 1
-  if (props.result.rows.some(row => row.postFireIncomeTaxable)) return <PostFirePending surface="tax" />
   const data: TaxChartRow[] = props.result.rows
     .filter((r) => r.phase !== 'accumulation')
     .map((r) => {
@@ -90,6 +91,8 @@ export function TaxChart(props: {
         oas: Math.round(s.oas * k(r.age)),
         property: Math.round(s.property * k(r.age)),
         extraIncome: Math.round(s.extraIncome * k(r.age)),
+        postFireIncome: s.postFireIncome * k(r.age),
+        taxablePostFireIncome: ti.postFireIncome * k(r.age),
         pension: Math.round(s.pension * k(r.age)),
         taxableRrsp: Math.round(ti.rrsp * k(r.age)),
         taxableNonReg: Math.round(ti.nonReg * k(r.age)),
@@ -107,6 +110,7 @@ export function TaxChart(props: {
       }
     })
 
+  const hasPostFireIncome = data.some(d => d.postFireIncome > 0 || d.taxablePostFireIncome > 0)
   const hasProperty = data.some((d) => d.property > 0 || d.taxableProperty > 0)
   const hasExtra = data.some((d) => d.extraIncome > 0 || d.taxableExtraIncome > 0)
   const hasPension = data.some((d) => d.pension > 0 || d.taxablePension > 0)
@@ -127,12 +131,14 @@ export function TaxChart(props: {
     property: t('taxSrcProperty'),
     extraIncome: t('extraIncomeLabel'),
     pension: t('pensionLabel'),
+    postFireIncome: t('postFireIncomeLabel'),
   }
   const visibleSources: SourceKey[] = [
     'rrsp', 'nonReg', 'cpp', 'oas',
     ...(hasProperty ? (['property'] as const) : []),
     ...(hasExtra ? (['extraIncome'] as const) : []),
     ...(hasPension ? (['pension'] as const) : []),
+    ...(hasPostFireIncome ? (['postFireIncome'] as const) : []),
   ]
 
   const series: ChartSeries[] = visibleSources.map(key => ({ key, label: sourceLabels[key], color: COLORS[key] }))
@@ -186,6 +192,7 @@ export function TaxChart(props: {
           {hasPension && (
             <Area hide={hidden.has('pension')} dataKey="pension" stackId="1" name={t('pensionLabel')} stroke={COLORS.pension} fill={COLORS.pension} fillOpacity={0.55} />
           )}
+          {hasPostFireIncome && <Area hide={hidden.has('postFireIncome')} dataKey="postFireIncome" stackId="1" name={t('postFireIncomeLabel')} stroke={COLORS.postFireIncome} fill={COLORS.postFireIncome} fillOpacity={0.85} />}
         </ComposedChart>
       </ResponsiveContainer>
       </div>

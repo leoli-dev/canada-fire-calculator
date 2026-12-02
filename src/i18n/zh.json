@@ -2140,7 +2140,33 @@
       "peak": " · 最多一年 {{age}} 岁",
       "clock": "已录入 {{count}} 笔 · 请修正年龄后查看合计"
     },
-    "unsure": "还不确定"
+    "unsure": "还不确定",
+    "sustainableNote": "额外支出照付，这里只调整每年生活费。",
+    "chartNote": "零线以下的柱是 FIRE 后额外支出，它已经包含在“所需”虚线里，所以这些年份要从账户多取钱。",
+    "incomeSummary": "FIRE 后额外收入共 {{n}} 年。",
+    "expenseSummary": "支出最多的一年是 {{age}} 岁，{{amount}}。",
+    "ownerSelf": "本人",
+    "ownerPartner": "伴侣",
+    "card": {
+      "title": "FIRE 后额外收支",
+      "count": "共 {{n}} 笔",
+      "rowTotal": "{{n}} 次 · 名义 {{amount}}",
+      "open": "在逐年明细中查看{{name}}",
+      "incomeTotal": "额外收入合计（今天的钱）",
+      "taxableTotal": "其中计税",
+      "expenseTotal": "额外支出合计（今天的钱）",
+      "peak": "支出最多的一年",
+      "peakValue": "{{age}} 岁 · {{amount}}",
+      "basis": "每行按合同名义金额合计。汇总按今天的钱合计；随通胀的收入逐年调整。",
+      "annualPending": "逐年明细更新后可跳转查看每笔条目。",
+      "name": "名称",
+      "type": "类型",
+      "owner": "归属",
+      "ages": "归属人年龄",
+      "countColumn": "次数",
+      "nominal": "名义合计",
+      "real": "今天的钱合计"
+    }
   },
   "valPostFireBeforeFire_self": "{{age}} 岁早于 FIRE 那年（本人 {{fireAge}} 岁）。FIRE 后额外收支只能从 FIRE 那年开始。",
   "valPostFireAfterHorizon_self": "{{age}} 岁晚于计划的最后一年（本人 {{maxAge}} 岁）。",
@@ -2150,5 +2176,7 @@
   "valPostFireAmountMax": "每次发生的金额不可超过 {{max}} 加元。",
   "valPostFireAnnualLimit": "金额换算后的额外收支超过可支持的年度上限。请降低金额或检查通胀设置。",
   "valPostFireCopies": "存档中的 FIRE 后额外收支不一致。请恢复内容一致的计划后再计算。",
-  "valPostFireNominal": "某个发生年份的收支无法以名义加元表示。请降低金额或检查通胀设置。"
+  "valPostFireNominal": "某个发生年份的收支无法以名义加元表示。请降低金额或检查通胀设置。",
+  "postFireIncomeLabel": "FIRE 后额外收入",
+  "postFireExpenseLabel": "FIRE 后额外支出"
 }

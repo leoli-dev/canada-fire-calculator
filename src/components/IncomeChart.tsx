@@ -1,10 +1,11 @@
-import { PostFirePending } from './PostFirePending'
+import { incomeChartData, postFireDisplayAmount } from '../postFireResults'
 import { ChartLegend, useChartSeries, type ChartSeries } from './ChartLegend'
 import { useChartColors } from '../chartColors'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Area,
+  Bar,
   CartesianGrid,
   ComposedChart,
   Line,
@@ -23,42 +24,20 @@ export function IncomeChart(props: {
   result: ProjectionResult
   fireAge: number
   scale?: (age: number) => number
+  itemNames?: Record<string, string>
 }) {
   const { t } = useTranslation()
   const COLORS = useChartColors()
   const id = useId().replace(/:/g, '')
+  const [plotWidth, setPlotWidth] = useState(0)
   const { hidden, toggle } = useChartSeries()
   const cad = useCad()
   const cadTick = useCadCompact()
   const k = props.scale ?? (() => 1)
-  if (props.result.rows.some(row => row.postFireIncome || row.postFireExpense > 0 &&
-    (row.annualDetails?.spendingTarget == null || row.netCash > row.annualDetails.spendingTarget + .01)))
-    return <PostFirePending surface="income" />
-  const data = props.result.rows
-    .filter((r) => r.phase !== 'accumulation')
-    .map((r) => ({
-      age: r.age,
-      tfsa: Math.round(r.withdrawals.tfsa * k(r.age)),
-      rrsp: Math.round(r.withdrawals.rrsp * k(r.age)),
-      nonReg: Math.round(r.withdrawals.nonReg * k(r.age)),
-      cpp: Math.round(r.cpp * k(r.age)),
-      oas: Math.round(r.oas * k(r.age)),
-      gis: Math.round(r.gis * k(r.age)),
-      ccb: Math.round(r.ccb * k(r.age)),
-      rent: Math.round(r.rent * k(r.age)),
-      extraIncome: Math.round(r.extraIncome * k(r.age)),
-      pension: Math.round(r.pension * k(r.age)),
-      tax: Math.round(r.tax * k(r.age)),
-      // FE-44: what the year needed before tax, and the part nothing covered.
-      need: Math.round((r.netCash + r.shortfall + r.tax) * k(r.age)),
-      shortfall: Math.round(r.shortfall * k(r.age)),
-      total: Math.round(
-        (r.withdrawals.tfsa + r.withdrawals.rrsp + r.withdrawals.nonReg +
-          r.cpp + r.oas + r.gis + r.ccb + r.rent + r.extraIncome + r.pension) *
-          k(r.age),
-      ),
-    }))
+  const data = incomeChartData(props.result, k)
 
+  const hasPostFireIncome = data.some(d => d.postFireIncome > 0)
+  const hasPostFireExpense = data.some(d => d.postFireExpense < 0)
   const hasGis = data.some((d) => d.gis > 0)
   const hasCcb = data.some((d) => d.ccb > 0)
   const hasRent = data.some((d) => d.rent > 0)
@@ -79,6 +58,8 @@ export function IncomeChart(props: {
     ...(hasCcb ? [{ key: 'ccb', label: t('ccbLabel'), color: COLORS.ccb }] : []),
     ...(hasRent ? [{ key: 'rent', label: t('rentLabel'), color: COLORS.rent }] : []),
     ...(hasExtra ? [{ key: 'extraIncome', label: t('extraIncomeLabel'), color: COLORS.extraIncome }] : []),
+    ...(hasPostFireIncome ? [{ key: 'postFireIncome', label: t('postFireIncomeLabel'), color: COLORS.postFireIncome }] : []),
+    ...(hasPostFireExpense ? [{ key: 'postFireExpense', label: t('postFireExpenseLabel'), color: COLORS.postFireExpense }] : []),
     ...(hasShortfall ? [{ key: 'shortfall', label: t('incomeShortfall'), color: COLORS.shortfall }] : []),
   ]
 
@@ -90,6 +71,21 @@ export function IncomeChart(props: {
     covered: data.filter((d) => d.shortfall <= 0).length, years: data.length,
   }) + (hasShortfall ? ' ' + t('incomeChartSummaryGap', { gap: cad(gap.shortfall), age: gap.age }) : '')
 
+  const peakExpense = data.reduce((peak, row) => row.postFireExpense < peak.postFireExpense ? row : peak, data[0])
+  const postFireSummary = (hasPostFireIncome ? ' ' + t('postFire.incomeSummary', { n: data.filter(row => row.postFireIncome > 0).length }) : '') +
+    (hasPostFireExpense ? ' ' + t('postFire.expenseSummary', { age: peakExpense.age, amount: cad(-peakExpense.postFireExpense) }) : '')
+  function ChartTooltip({ active, label }: { active?: boolean; label?: number }) {
+    const row = data.find(row => row.age === Number(label))
+    if (!active || !row) return null
+    return <div className="chart-tooltip income-chart-tooltip"><p>{row.age}</p><p>{t('total')}：{cad(row.total)}</p>
+      {series.map(source => <div key={source.key}>
+        <p className="chart-tooltip-source" style={{ '--series-color': source.color } as React.CSSProperties}>{source.label}：{cad(Math.abs(row[source.key as keyof typeof row] as number))}</p>
+        {(source.key === 'postFireIncome' || source.key === 'postFireExpense') && row.details?.postFire.filter(item => item.kind === (source.key === 'postFireIncome' ? 'income' : 'expense')).map(item =>
+          <p className="post-fire-tooltip-item" key={item.kind + item.id}>{props.itemNames?.[`${item.kind}.${item.id}`] ?? item.id} · {t(item.kind === 'expense' ? 'postFire.expense.title' : 'postFire.income.title')}：{cad(postFireDisplayAmount(item, row.details!, k(row.age)))}</p>)}
+      </div>)}
+    </div>
+  }
+
   return (
     <div className="chart-card">
       <div className="chart-heading"><h3 id={`${id}-title`}>{t('incomeChartTitle')}</h3>
@@ -97,20 +93,21 @@ export function IncomeChart(props: {
       </div>
       {/* FE-45: the chart is one image to assistive tech, described in words. */}
       {hasShortfall && <p className="chart-shortfall" data-testid="income-unfunded">{t('ui.results.unfunded', { age: data.find(row => row.shortfall > 0)!.age })}</p>}
-      <p className="sr-only" id={`${id}-summary`}>{summary}</p>
+      <p className="sr-only" id={`${id}-summary`}>{summary}{postFireSummary}</p>
       <div className="chart-plot" role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-summary`}>
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 12, right: 8, bottom: 0, left: 0 }}>
+      <ResponsiveContainer width="100%" height="100%" onResize={width => setPlotWidth(width)}>
+        <ComposedChart barSize={Math.max(1, (plotWidth - 66) / Math.max(1, data[data.length - 1].age - data[0].age) * .62)} data={data} margin={{ top: 12, right: 8, bottom: 0, left: 0 }}>
           <defs><pattern id={`${id}-shortfall`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="8" height="8" fill={COLORS.shortfallTint} /><line x1="0" y1="0" x2="0" y2="8" stroke={COLORS.shortfall} strokeWidth="2" />
           </pattern></defs>
           {hasShortfall && <ReferenceLine x={data.find(row => row.shortfall > 0)!.age} stroke={COLORS.shortfall} strokeDasharray="2 3" />}
           <CartesianGrid stroke={COLORS.grid} strokeDasharray="3 3" strokeOpacity={0.4} />
           <XAxis stroke={COLORS.axis} dataKey="age" type="number" allowDecimals={false}
-            domain={[data[0].age, data[data.length - 1].age]}
+            domain={data.length === 1 ? [data[0].age - .5, data[0].age + .5] : [data[0].age, data[data.length - 1].age]}
             tickCount={6} minTickGap={24} />
-          <YAxis stroke={COLORS.axis} tickFormatter={(v: number) => cadTick(v)} width={58} tick={{ fontSize: 12 }} />
-          <Tooltip includeHidden itemStyle={{ color: COLORS.axis }} formatter={(v) => cad(Number(v))} />
+          <YAxis domain={hasPostFireExpense ? [Math.floor(Math.min(...data.map(row => row.postFireExpense)) * 1.15 / 1000) * 1000, 'auto'] : [0, 'auto']} stroke={COLORS.axis} tickFormatter={(v: number) => cadTick(v)} width={58} tick={{ fontSize: 12 }} />
+          <Tooltip includeHidden content={ChartTooltip} />
+          {hasPostFireExpense && <ReferenceLine y={0} stroke={COLORS.zero} />}
           <Line dataKey="total" name={t('total')} stroke="none" dot={false}
             activeDot={false} legendType="none" />
           <Area hide={hidden.has('rrsp')} dataKey="rrsp" stackId="1" name={t('rrsp')} stroke={COLORS.rrsp} fill={COLORS.rrsp} fillOpacity={0.55} />
@@ -133,6 +130,9 @@ export function IncomeChart(props: {
           {hasExtra && (
             <Area hide={hidden.has('extraIncome')} dataKey="extraIncome" stackId="1" name={t('extraIncomeLabel')} stroke={COLORS.extraIncome} fill={COLORS.extraIncome} fillOpacity={0.55} />
           )}
+          {hasPostFireIncome && <Area hide={hidden.has('postFireIncome')} dataKey="postFireIncome" stackId="1" name={t('postFireIncomeLabel')} stroke={COLORS.postFireIncome} fill={COLORS.postFireIncome} fillOpacity={0.85} />}
+          {/* Negative Rectangle heights invert the physical corners: round the below-zero end. */}
+          {hasPostFireExpense && <Bar hide={hidden.has('postFireExpense')} dataKey="postFireExpense" name={t('postFireExpenseLabel')} fill={COLORS.postFireExpense} radius={[4, 4, 0, 0]} />}
           {hasShortfall && (
             <Area hide={hidden.has('shortfall')} dataKey="shortfall" stackId="1" name={t('incomeShortfall')} stroke={COLORS.shortfall} fill={`url(#${id}-shortfall)`} fillOpacity={1} />
           )}
@@ -143,6 +143,7 @@ export function IncomeChart(props: {
       </div>
       <p className="chart-currency">{t('ui.results.currency')}</p>
       <p className="hint"><Jargon text={t('incomeChartNote')} /></p>
+      {hasPostFireExpense && <p className="hint">{t('postFire.chartNote')}</p>}
     </div>
   )
 }

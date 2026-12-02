@@ -40,17 +40,18 @@ test('editing the partner clock cannot silently remove a saved obligation', asyn
   await expect(page.locator('#results-income .recharts-wrapper')).toBeVisible()
 })
 
-test('the interim app guards misleading breakdowns while retaining the headline and balances', async ({ page }) => {
+test('the app renders reconciled charts and retains the detailed annual admission guard', async ({ page }) => {
   await seed(page)
   await showProfessionalResults(page)
   await expect(page.locator('.summary')).toBeVisible()
-  await expect(page.getByTestId('post-fire-pending-income')).toBeVisible()
+  await expect(page.getByTestId('post-fire-pending-income')).toHaveCount(0)
+  await expect(page.locator('#results-income .recharts-wrapper')).toBeVisible()
   await expect(page.getByTestId('post-fire-pending-tax')).toHaveCount(0)
   await expect(page.locator('#results-tax .recharts-wrapper')).toBeVisible()
   await expect(page.getByTestId('post-fire-pending-annual').first()).toBeVisible()
   await expect(page.locator('#results-balances .recharts-wrapper')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Annual financial details', includeHidden: true })).toHaveCount(0)
-  await expect(page.locator('.year-table')).toHaveCount(0)
+  await expect(page.locator('.year-table')).toHaveCount(1)
   await page.evaluate(async () => {
     const { useStore } = await import('/src/store.ts')
     const state = useStore.getState()
@@ -173,10 +174,10 @@ test('an imported indexed nominal overflow is handled before a result is project
   await expect(page.locator('.results-column')).toHaveCount(0)
 })
 
-test('expense-only surplus withholds the incorrect need line while preserving balances', async ({ page }) => {
+test('expense-only surplus renders reconciled demand while preserving balances', async ({ page }) => {
   await reviewedPlan(page, 'surplus')
   await showProfessionalResults(page)
-  await expect(page.getByTestId('post-fire-pending-income')).toBeVisible()
-  await expect(page.locator('#results-income .recharts-wrapper')).toHaveCount(0)
+  await expect(page.getByTestId('post-fire-pending-income')).toHaveCount(0)
+  await expect(page.locator('#results-income .recharts-wrapper')).toBeVisible()
   await expect(page.locator('#results-balances .recharts-wrapper')).toBeVisible()
 })

@@ -57,6 +57,8 @@
   --c-rent: #6d4c41;
   --c-extra-income: #6f9e2f;
   --c-pension: #a87b0c;
+  --c-post-fire-income: #a277f0;
+  --c-post-fire-expense: #881177;
   --c-need: var(--critical);      /* "needed" dotted line */
   --c-tax: #18222e;               /* tax dashed line */
   --c-shortfall: var(--critical); /* hatched pattern on --critical-tint, never a flat pink fill */
@@ -137,6 +139,8 @@
   --critical: #f2867a; --critical-tint: #33191a;
   --c-tfsa: #5fb26f; --c-rrsp: #6c9be0; --c-nonreg: #ee9a55; --c-fhsa: #4fc0b2; --c-locked: #8f8be0; --c-property: #b39488;
   --c-cpp: #a07ad6; --c-oas: #e070a2; --c-gis: #3fb4b4; --c-ccb: #c8b64a; --c-rent: #a78275; --c-extra-income: #9cc95a; --c-pension: #e3b748;
+  --c-post-fire-income: #c4a8ff;
+  --c-post-fire-expense: #d46bc4;
   --c-tax: #e6ebf1; --c-mc-band: #6c9be0; --c-marker-fire: #b4bfcb; --c-bridge: #1d2631; --c-grid: #263241; --c-axis: #b4bfcb;
   --shadow-float: 0 8px 28px rgb(0 0 0 / 0.5);
   color-scheme: dark;

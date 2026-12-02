@@ -2144,7 +2144,33 @@
       "clock_one": "{{count}} élément enregistré · Corrigez les âges pour calculer le total",
       "clock_other": "{{count}} éléments enregistrés · Corrigez les âges pour calculer le total"
     },
-    "unsure": "Pas encore sûr"
+    "unsure": "Pas encore sûr",
+    "sustainableNote": "Les dépenses supplémentaires restent payées; seul le coût de la vie change.",
+    "chartNote": "Les barres sous zéro sont les dépenses après FIRE. Elles sont incluses dans la ligne « requis », d’où des retraits plus élevés ces années-là.",
+    "incomeSummary": "Des revenus après FIRE sont reçus pendant {{n}} années.",
+    "expenseSummary": "Les dépenses supplémentaires culminent à {{age}} ans : {{amount}}.",
+    "ownerSelf": "Vous",
+    "ownerPartner": "Conjoint",
+    "card": {
+      "title": "Flux supplémentaires après FIRE",
+      "count": "{{n}} éléments",
+      "rowTotal": "{{n}} fois · Nominal {{amount}}",
+      "open": "Voir {{name}} dans le détail annuel",
+      "incomeTotal": "Total des revenus (dollars d’aujourd’hui)",
+      "taxableTotal": "Dont imposable",
+      "expenseTotal": "Total des dépenses (dollars d’aujourd’hui)",
+      "peak": "Année de dépenses maximales",
+      "peakValue": "{{age}} ans · {{amount}}",
+      "basis": "Les lignes totalisent les montants nominaux du contrat. Les totaux sont en dollars d’aujourd’hui; les revenus indexés suivent l’inflation.",
+      "annualPending": "La navigation vers chaque élément sera disponible après la mise à jour du détail annuel.",
+      "name": "Nom",
+      "type": "Type",
+      "owner": "Titulaire",
+      "ages": "Âges du titulaire",
+      "countColumn": "Occurrences",
+      "nominal": "Total nominal",
+      "real": "Total en dollars d’aujourd’hui"
+    }
   },
   "valPostFireBeforeFire_self": "L’âge {{age}} précède votre âge à l’année FIRE ({{fireAge}} ans).",
   "valPostFireAfterHorizon_self": "L’âge {{age}} dépasse votre âge à la dernière année du plan ({{maxAge}} ans).",
@@ -2154,5 +2180,7 @@
   "valPostFireAmountMax": "Entrez un montant maximal de {{max}} CAD par occurrence.",
   "valPostFireAnnualLimit": "Après conversion, les flux dépassent le montant annuel pris en charge. Réduisez les montants ou vérifiez l’inflation.",
   "valPostFireCopies": "Les copies du plan diffèrent sur les flux après FIRE. Restaurez un plan cohérent avant de calculer.",
-  "valPostFireNominal": "Le flux prévu ne peut être représenté en dollars nominaux. Réduisez le montant ou vérifiez l’inflation."
+  "valPostFireNominal": "Le flux prévu ne peut être représenté en dollars nominaux. Réduisez le montant ou vérifiez l’inflation.",
+  "postFireIncomeLabel": "Revenus après FIRE",
+  "postFireExpenseLabel": "Dépenses après FIRE"
 }

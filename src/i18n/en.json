@@ -2135,7 +2135,33 @@
       "clock_one": "{{count}} recorded item · Fix ages to calculate the total",
       "clock_other": "{{count}} recorded items · Fix ages to calculate the total"
     },
-    "unsure": "Not sure"
+    "unsure": "Not sure",
+    "sustainableNote": "Extra expenses are still paid; only yearly living costs change here.",
+    "chartNote": "Bars below zero are extra expenses after FIRE. They are already in the “needed” line, so those years draw more from your accounts.",
+    "incomeSummary": "Extra income after FIRE is received in {{n}} years.",
+    "expenseSummary": "The highest extra expense year is age {{age}}: {{amount}}.",
+    "ownerSelf": "You",
+    "ownerPartner": "Partner",
+    "card": {
+      "title": "Extra cash flows after FIRE",
+      "count": "{{n}} items",
+      "rowTotal": "{{n}} times · Nominal {{amount}}",
+      "open": "View {{name}} in annual details",
+      "incomeTotal": "Extra income total (today’s dollars)",
+      "taxableTotal": "Of which taxable",
+      "expenseTotal": "Extra expenses total (today’s dollars)",
+      "peak": "Highest expense year",
+      "peakValue": "Age {{age}} · {{amount}}",
+      "basis": "Row totals use nominal contract amounts. Summary totals use today’s dollars; indexed income grows with inflation.",
+      "annualPending": "Detailed annual item navigation will be available when the annual breakdown is updated.",
+      "name": "Name",
+      "type": "Type",
+      "owner": "Belongs to",
+      "ages": "Owner’s ages",
+      "countColumn": "Occurrences",
+      "nominal": "Nominal total",
+      "real": "Total in today’s dollars"
+    }
   },
   "valPostFireBeforeFire_self": "Age {{age}} is before your age in the FIRE year ({{fireAge}}).",
   "valPostFireAfterHorizon_self": "Age {{age}} is after your age in the plan’s last year ({{maxAge}}).",
@@ -2145,5 +2171,7 @@
   "valPostFireAmountMax": "Enter an amount no greater than {{max}} CAD per occurrence.",
   "valPostFireAnnualLimit": "The extra cash flows exceed the supported annual amount after currency conversion. Reduce the amounts or review inflation.",
   "valPostFireCopies": "The saved copies disagree about extra cash flows after FIRE. Restore a consistent saved plan before calculating.",
-  "valPostFireNominal": "The scheduled cash flow cannot be represented in nominal dollars. Reduce the amount or review inflation."
+  "valPostFireNominal": "The scheduled cash flow cannot be represented in nominal dollars. Reduce the amount or review inflation.",
+  "postFireIncomeLabel": "Extra income after FIRE",
+  "postFireExpenseLabel": "Extra expenses after FIRE"
 }
