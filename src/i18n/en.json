@@ -608,6 +608,10 @@
     "bridgebenefit": {
       "title": "Bridge benefit",
       "body": "A temporary top-up many DB pensions pay from the pension start age until 65, roughly standing in for the CPP/OAS you can't collect yet. It stops at 65 regardless of when your CPP actually starts — plan for the income step-down. Not to be confused with the bridge period (the FIRE-to-government-benefits years)."
+    },
+    "fixednominal": {
+      "title": "Fixed nominal amount",
+      "body": "The contract pays the same dollar amount each time. Inflation reduces its purchasing power. At your current inflation setting, CA$6,000 in {{year}} is worth about {{amount}} in today’s dollars."
     }
   },
   "targetReachedEarly": "On track: the {{target}} target is first reached at age {{age}}; by {{fireAge}} (FIRE) you hold about {{amount}}.",
@@ -1347,6 +1351,18 @@
       },
       "family_livesAlone": {
         "question": "Did you live alone all year?"
+      },
+      "spending_postFire": {
+        "question": "After FIRE, do you expect set expenses on top of your yearly living costs?"
+      },
+      "spending_postFire_items": {
+        "question": "List each expense after FIRE that is not in your living costs"
+      },
+      "income_postFire": {
+        "question": "After FIRE, do you expect any set income besides CPP, OAS and pensions?"
+      },
+      "income_postFire_items": {
+        "question": "List each extra income after FIRE"
       }
     },
     "ownership": {
@@ -1516,7 +1532,11 @@
       "tax_spousalHistory": "Spousal RRSP history",
       "account_tfsa_balance_couple": "Combined TFSA balance",
       "account_rrsp_balance_couple": "Combined RRSP balance",
-      "account_nonReg_balance_couple": "Combined non-registered balance"
+      "account_nonReg_balance_couple": "Combined non-registered balance",
+      "spending_postFire": "Extra spending after FIRE",
+      "spending_postFire_items": "Extra spending details",
+      "income_postFire": "Extra income after FIRE",
+      "income_postFire_items": "Extra income details"
     }
   },
   "noFeasibleCandidate": "No valid, funded candidate. Review the failures and any shortfalls below; no recommendation can be applied.",
@@ -2038,10 +2058,13 @@
       "summary": "The spending figure is yearly living costs. Extra expenses after FIRE are added to that amount, and the projection includes both extra income and expenses."
     },
     "income": {
-      "title": "Extra income after FIRE"
+      "title": "Extra income after FIRE",
+      "itemsIntro": "Insurance survival benefits, annuities and rent all count. Enter the amount on the contract or what you actually receive. Each item belongs to one person. CPP, OAS and employer pensions were asked earlier, so leave them out."
     },
     "expense": {
-      "title": "Extra expenses after FIRE"
+      "title": "Extra expenses after FIRE",
+      "itemsIntro": "Enter each fixed payment and the ages when you pay it. Each item belongs to one person.",
+      "callout": "These amounts are added to your {{living}} yearly living costs. The plan withdraws more from your accounts to pay them, and counts the extra tax. Premiums paid before FIRE belong in your yearly savings, not here."
     },
     "default": {
       "income": "Extra income {{n}}",
@@ -2100,7 +2123,19 @@
     "edit": "Edit",
     "editItem": "Edit {{name}}",
     "confirmRemove": "Remove this saved item from the plan?",
-    "summaryRecorded": "{{amount}} per year · entered ages: {{ages}}"
+    "summaryRecorded": "{{amount}} per year · entered ages: {{ages}}",
+    "recorded_one": "{{count}} recorded item remains in your plan.",
+    "recorded_other": "{{count}} recorded items remain in your plan.",
+    "review": {
+      "summary_one": "{{count}} item · Total {{total}} (today’s dollars)",
+      "summary_other": "{{count}} items · Total {{total}} (today’s dollars)",
+      "taxable_one": " · {{count}} taxable",
+      "taxable_other": " · {{count}} taxable",
+      "peak": " · Highest year at age {{age}}",
+      "clock_one": "{{count}} recorded item · Fix ages to calculate the total",
+      "clock_other": "{{count}} recorded items · Fix ages to calculate the total"
+    },
+    "unsure": "Not sure"
   },
   "valPostFireBeforeFire_self": "Age {{age}} is before your age in the FIRE year ({{fireAge}}).",
   "valPostFireAfterHorizon_self": "Age {{age}} is after your age in the plan’s last year ({{maxAge}}).",

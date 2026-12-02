@@ -34,10 +34,13 @@
 .post-fire-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
 .post-fire-guided .field.ui-field { grid-template-columns: 200px minmax(0, 1fr); }
 .post-fire-guided .post-fire-range-field.ui-field { grid-template-columns: minmax(0, 1fr); }
+.post-fire-guided input[id$='-name'] { text-align: left; }
+.post-fire-guided .post-fire-range input { width: 100%; max-width: none; }
 @media (max-width: 640px) {
   .post-fire-item .field.ui-field { grid-template-columns: minmax(0, 1fr); }
   .post-fire-item .ui-button { min-height: var(--h-touch); }
   .post-fire-item .post-fire-toggle.ui-field { display: flex; }
   .post-fire-range { grid-template-columns: minmax(0, 1fr); }
   .post-fire-item input:not([type='checkbox']) { min-height: var(--h-touch-primary); font-size: var(--fs-body); }
+  .post-fire-guided .post-fire-item-name.ui-button { flex-basis: 100%; overflow-wrap: break-word; }
 }

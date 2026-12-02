@@ -2,7 +2,8 @@ import { Button, Callout, Sheet, StatusChip } from '../ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { validateInputs } from '../engine'
-import { accountSummary } from '../guidedReview'
+import { postFireField, postFireIssueAffects, postFirePage, postFireStatus } from '../guided/postFire'
+import { accountSummary, postFireReviewSummary } from '../guidedReview'
 import { pageIsComplete } from '../guided/pageState'
 import { pageById, QUESTION_CATEGORIES, questionForField, questionShortKey, questionTitleKey, visibleQuestionPages } from '../guided/questionCatalog'
 import type { QuestionDefinition } from '../guided/schema'
@@ -58,12 +59,14 @@ function AnswerReview({ pages }: { pages: QuestionDefinition[] }) {
   const issues = validateInputs(state.inputs, { canonical: !!state.canonical?.deterministicProjection }).filter((issue) => issue.severity === 'error')
   const incomplete = pages.filter((page) => !page.optional && !pageIsComplete(page, state))
   const accounts = accountSummary(state.inputs)
-  const canGenerate = issues.length === 0 && incomplete.length === 0
+  const cashFlows = postFireReviewSummary(state.inputs)
+  const pendingPostFireDrafts = Object.keys(state.draftByField).filter(key => /^postFire(Incomes|Expenses)\./.test(key))
+  const canGenerate = pendingPostFireDrafts.length === 0 && issues.length === 0 && incomplete.length === 0
   // Count required question pages, rather than hidden/example field defaults.
   const required = pages.filter(page => !page.optional)
   const estimated = required.filter(page => pageIsComplete(page, state) && page.fieldBindings.some(field => state.answerMeta[field]?.status === 'estimated')).length
   const confirmed = required.filter(page => pageIsComplete(page, state)).length - estimated
-  const blockers = incomplete.length + issues.length
+  const blockers = incomplete.length + issues.length + pendingPostFireDrafts.length
   useEffect(() => {
     const reveal = (event: FocusEvent) => {
       if (!window.matchMedia('(max-width: 640px)').matches || !(event.target instanceof HTMLElement) || !event.target.closest('.answer-review') || event.target.closest('.review-generate-bar')) return
@@ -131,6 +134,17 @@ function AnswerReview({ pages }: { pages: QuestionDefinition[] }) {
         <StatusChip status={optional ? 'info' : !complete ? 'unknown' : containsEstimate ? 'est' : 'ok'}>{optional ? t('questionnaire.status.optional') : t(`questionnaire.${!complete ? 'reviewAssumptionPending' : containsEstimate ? 'reviewAssumptionEstimated' : 'reviewAssumptionSet'}`)}</StatusChip>
         <Button variant="link" type="button" onClick={() => editPage(first.id)} aria-label={t('questionnaire.reviewEditAssumption', { topic: t(`questionnaire.categories.${category.contentKey}`) })}>{t('guidedEdit')}</Button>
       </article>
+    })}{(['income', 'expense'] as const).map(kind => {
+      const field = postFireField(kind), count = state.inputs[field]?.length ?? 0
+      const status = postFireStatus(state.inputs, kind, state.answerMeta[field])
+      const bad = issues.some(issue => postFireIssueAffects(state.inputs, kind, issue)) || pendingPostFireDrafts.some(key => key.startsWith(`${field}.`))
+      const clockInvalid = issues.some(issue => issue.key === 'valPostFireClock' && postFireIssueAffects(state.inputs, kind, issue))
+      const title = t(`postFire.${kind}.title`)
+      return <article key={field} data-testid={`review-${field}`}>
+        <h3>{title}</h3><p>{clockInvalid ? t('postFire.review.clock', { count }) : count ? t('postFire.review.summary', { count, total: cad(kind === 'income' ? cashFlows.incomeReal : cashFlows.expenseReal) }) : t('questionnaire.choice.no')}{count > 0 && !clockInvalid && (kind === 'income' ? t('postFire.review.taxable', { count: cashFlows.taxableCount }) : cashFlows.peakAge !== null ? t('postFire.review.peak', { age: cashFlows.peakAge }) : '')}</p>
+        <StatusChip status={bad ? 'bad' : status === 'confirmed' ? 'ok' : status === 'estimated' ? 'est' : status === 'unknown' ? 'unknown' : 'info'}>{bad ? t('postFire.needsFix') : t(`guided.meta.${status}`)}</StatusChip>
+        <Button variant="link" onClick={() => editPage(`${postFirePage(kind)}.items`)} aria-label={t('questionnaire.reviewEditAssumption', { topic: title })}>{t('guidedEdit')}</Button>
+      </article>
     })}</div></section>
     <section className="review-assumptions" aria-labelledby="review-assumptions-title">
       <h3 id="review-assumptions-title">{t('questionnaire.reviewAssumptionsTitle')}</h3>
@@ -160,8 +174,9 @@ function AnswerReview({ pages }: { pages: QuestionDefinition[] }) {
       {!canGenerate && <p id="review-generate-blocked">{t('ui.conclusion.generateBlocked', { count: blockers })}</p>}
       <Button variant="primary" type="button" className="generate-results" disabled={!canGenerate} aria-describedby={!canGenerate ? 'review-generate-blocked' : undefined} onClick={() => { state.generateGuidedResults(); window.location.hash = '#/guided/results' }}>{t('questionnaire.generateResults')}</Button>
     </div>
-    {(incomplete.length > 0 || issues.length > 0) && <Callout variant="warn" className="review-blockers" role="status"><h3>{t('questionnaire.needsAttention')}</h3><ul>
+    {(incomplete.length > 0 || issues.length > 0 || pendingPostFireDrafts.length > 0) && <Callout variant="warn" className="review-blockers" role="status"><h3>{t('questionnaire.needsAttention')}</h3><ul>
       {incomplete.map((page) => <li key={page.id}><Button type="button" onClick={() => editPage(page.id)}>{t(questionTitleKey(page, state.inputs))}</Button></li>)}
+      {(['income', 'expense'] as const).filter(kind => pendingPostFireDrafts.some(key => key.startsWith(`${postFireField(kind)}.`))).map(kind => <li key={kind}><Button onClick={() => editPage(`${postFirePage(kind)}.items`)}>{t(`postFire.${kind}.title`)}: {t('postFire.invalidDraft')}</Button></li>)}
       {issues.map((issue) => { const page = questionForField(issue.field); return <li key={`${issue.field}-${issue.key}`}><Button type="button" onClick={() => editPage(page?.id ?? 'family.people')}>{t(issue.key, issue.params)}</Button></li> })}
     </ul></Callout>}
     <CanonicalEvidenceControl showOptional key={`${state.inputRevision}:${i18n.language}`} />
@@ -212,7 +227,7 @@ export function GuidedFlow() {
     document.addEventListener('focusin', reveal)
     return () => document.removeEventListener('focusin', reveal)
   }, [phone, state.guidedView])
-  const pages = useMemo(() => visibleQuestionPages(state.inputs, state.questionAnswers, state.canonical), [state.inputs, state.questionAnswers, state.canonical])
+  const pages = useMemo(() => visibleQuestionPages(state.inputs, state.questionAnswers, state.canonical, state.activePageId), [state.inputs, state.questionAnswers, state.canonical, state.activePageId])
   const current = pages.find((page) => page.id === state.activePageId) ?? pages[0]
   const index = Math.max(0, pages.findIndex((page) => page.id === current.id))
   // FE-46: progress within the current category; the overall count grows as
@@ -233,7 +248,7 @@ export function GuidedFlow() {
       if (hash === '#/guided/results') return latest.resultRevision === latest.inputRevision ? latest.setGuidedView('results') : latest.setGuidedView('review')
       const id = hash.split('/').at(-1)
       const resolved = id ? pageById(id) : undefined
-      if (resolved && latestPages.some((page) => page.id === resolved.id)) latest.setActivePage(resolved.id)
+      if (resolved && (latestPages.some((page) => page.id === resolved.id) || /^(income|spending)\.postFire\.items$/.test(resolved.id))) latest.setActivePage(resolved.id)
     }
     applyHash(); window.addEventListener('hashchange', applyHash)
     return () => window.removeEventListener('hashchange', applyHash)
@@ -255,9 +270,9 @@ export function GuidedFlow() {
   }, [state.guidedView, state.inputRevision, state.resultRevision])
 
   useEffect(() => {
-    const target = document.querySelector<HTMLElement>('#question-title, .answer-review h2, .results-intro h2')
+    const target = document.querySelector<HTMLElement>('.question-page .post-fire-item.editing input[id$="-name"]') ?? document.querySelector<HTMLElement>('#question-title, .answer-review h2, .results-intro h2')
     if (!target) return
-    target.dataset.programmaticFocus = 'true'
+    if (target.matches('h1, h2, h3')) target.dataset.programmaticFocus = 'true'
     if (phone && target.closest('.question-page')) {
       target.focus({ preventScroll: true })
       revealPhoneQuestionFocus(target)

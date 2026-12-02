@@ -14,7 +14,7 @@ const worksheet = (values: Partial<Record<typeof WORKSHEET_KEYS[number], number>
 
 describe('FE-39 category spending reaches the plan', () => {
   it('asks the categories before the total on the estimate path', () => {
-    const ids = QUESTION_CATALOG.filter(page => page.categoryId === 'spending').map(page => page.id)
+    const ids = QUESTION_CATALOG.filter(page => page.categoryId === 'spending' && !page.optional).map(page => page.id)
     expect(ids.at(-1)).toBe('spending.total')
     expect(ids.indexOf('spending.funOther')).toBeLessThan(ids.indexOf('spending.total'))
   })

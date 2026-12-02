@@ -11,6 +11,7 @@ export interface TermDef {
 }
 
 export const TERMS: TermDef[] = [
+  { id: 'fixednominal', patterns: ['Fixed nominal amount', 'fixed nominal amount', 'Montant nominal fixe', 'montant nominal fixe', '名义金额固定'] },
   { id: 'rrsp', patterns: ['RRSP', 'REER'] },
   { id: 'rrif', patterns: ['RRIF', 'FERR'] },
   { id: 'withholding', patterns: ['预扣税', 'withholding tax', 'Withholding tax', 'withholding', 'Withholding', 'retenue à la source', 'Retenue à la source'] },

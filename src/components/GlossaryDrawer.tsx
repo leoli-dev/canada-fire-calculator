@@ -2,10 +2,16 @@ import { Button } from '../ui'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useGlossary } from '../glossary'
+import { useStore } from '../store'
+import { useCad } from '../format'
+import { nominalFactor } from '../engine/capitalGains'
 import { Jargon } from './Jargon'
 
 export function GlossaryDrawer() {
   const { t } = useTranslation()
+  const inflation = useStore(state => state.inputs.inflation ?? .021)
+  const baseYear = useStore(state => state.canonical?.baseYear ?? new Date().getFullYear())
+  const cad = useCad()
   const term = useGlossary((s) => s.term)
   const history = useGlossary((s) => s.history)
   const back = useGlossary((s) => s.back)
@@ -65,7 +71,7 @@ export function GlossaryDrawer() {
           </Button>
         </header>
         <div className="drawer-body">
-          <Jargon text={t(`glossary.${term}.body`)} />
+          <Jargon text={t(`glossary.${term}.body`, { year: 2065, amount: cad(6000 / nominalFactor(inflation, Math.max(0, 2065 - baseYear))) })} />
         </div>
       </aside>
     </>
