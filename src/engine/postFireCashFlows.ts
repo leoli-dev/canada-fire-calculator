@@ -124,6 +124,7 @@ export function validatePostFireCashFlows(inputs: Inputs): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const add = (field: string, key: string, severity: ValidationIssue['severity'] = 'error', params?: ValidationIssue['params']) => issues.push({ field, key, severity, ...(params ? { params } : {}) })
   if (hasPostFireCashFlows(inputs) && !Number.isInteger(inputs.currentAge)) add('currentAge', 'valPostFireClock')
+  if (hasPostFireCashFlows(inputs) && !Number.isInteger(inputs.fireAge)) add('fireAge', 'valPostFireClock')
   if ([...(inputs.postFireIncomes ?? []), ...(inputs.postFireExpenses ?? [])].some(item => item.owner === 'partner') &&
       inputs.partner && !Number.isInteger(inputs.partner.currentAge)) add('partner.currentAge', 'valPostFireClock')
   for (const field of ['postFireIncomes', 'postFireExpenses'] as const) {
@@ -166,9 +167,22 @@ export function validatePostFireCashFlows(inputs: Inputs): ValidationIssue[] {
     })
   }
   if (hasPostFireCashFlows(inputs) && !issues.some(issue => issue.severity === 'error')) {
-    const prepared = preparePostFire(inputs, { captureItems: false })
+    const prepared = preparePostFire(inputs)
     for (let t = 0; t <= Math.min(120, inputs.lifeExpectancy - inputs.currentAge); t++) {
       const year = prepared.at(t)
+      const factor = nominalFactor(inputs.inflation ?? .021, t)
+      const nominalIncome = year.items.filter(item => item.kind === 'income').reduce((sum, item) => sum + item.nominal, 0)
+      const nominalExpense = year.items.filter(item => item.kind === 'expense').reduce((sum, item) => sum + item.nominal, 0)
+      const invalidNominal = year.items.find(item => !Number.isFinite(item.nominal) || item.nominal < 0)
+        ?? (year.items.length && (!Number.isFinite(factor) || factor <= 0) ? year.items[0] : undefined)
+        ?? (!Number.isFinite(nominalIncome) ? year.items.find(item => item.kind === 'income') : undefined)
+        ?? (!Number.isFinite(nominalExpense) ? year.items.find(item => item.kind === 'expense') : undefined)
+      if (invalidNominal) {
+        const field = invalidNominal.kind === 'income' ? 'postFireIncomes' : 'postFireExpenses'
+        const index = (inputs[field] ?? []).findIndex(item => item.id === invalidNominal.id)
+        add(`${field}.${index}.annualAmount`, 'valPostFireNominal')
+        break
+      }
       if ([year.incomeCash, year.expense, ...year.incomeTaxableByPerson].some(amount =>
         !Number.isFinite(amount) || amount < 0 || amount > Number.MAX_SAFE_INTEGER / 100)) {
         add(year.expense > Number.MAX_SAFE_INTEGER / 100 ? 'postFireExpenses' : 'postFireIncomes', 'valPostFireAnnualLimit')
@@ -189,11 +203,13 @@ function cashFlowFingerprint(items: Item[], income: boolean): string {
 /** Guard both saved legacy copies before exposing a legacy estimate. */
 export function validatePostFirePlan(inputs: Inputs, saved?: Inputs): ValidationIssue[] {
   const issues = validatePostFireCashFlows(inputs)
-  if (saved && (hasPostFireCashFlows(inputs) || hasPostFireCashFlows(saved))) {
-    for (const field of ['postFireIncomes', 'postFireExpenses'] as const) {
-      if (cashFlowFingerprint(inputs[field] ?? [], field === 'postFireIncomes') !== cashFlowFingerprint(saved[field] ?? [], field === 'postFireIncomes'))
-        issues.push({ field, severity: 'error', key: 'valPostFireCopies' })
-    }
-  }
+  if (saved) for (const field of postFireCopyDifferences(inputs, saved))
+    issues.push({ field, severity: 'error', key: 'valPostFireCopies' })
   return issues
+}
+
+/** Shared admission identity for current and Scenario A saved envelopes. */
+export function postFireCopyDifferences(inputs: Inputs, saved: Inputs): ('postFireIncomes' | 'postFireExpenses')[] {
+  return (['postFireIncomes', 'postFireExpenses'] as const).filter(field =>
+    cashFlowFingerprint(inputs[field] ?? [], field === 'postFireIncomes') !== cashFlowFingerprint(saved[field] ?? [], field === 'postFireIncomes'))
 }

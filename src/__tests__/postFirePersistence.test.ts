@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_INPUTS } from '../store'
 import { refreshCanonicalFromLegacy } from '../engine/migration'
 import { integratedHeldHomeEstateFixture } from '../engine/__tests__/fixtures/annualIntegratedHeldHomeEstate'
-import { selectDeterministicResult } from '../deterministicResult'
 
 afterEach(() => { localStorage.clear(); vi.resetModules() })
 
@@ -23,15 +22,13 @@ describe('v11 post FIRE hydration', () => {
     plan.deterministicProjection = { mode: 'canonical', spending, provenance: { origin: 'user', sourceYear: 2026 } }
     const inputs = structuredClone(plan.legacyProjection)
     plan.legacyProjection.postFireExpenses = [{ ...income, owner: 'self', schedule: { mode: 'list', ages: [inputs.fireAge] } }]
-    localStorage.setItem('fire-inputs', JSON.stringify({ version: 11, state: { inputs, canonical: plan } }))
+    const original = JSON.stringify({ version: 11, state: { inputs, canonical: plan } })
+    localStorage.setItem('fire-inputs', original)
     vi.resetModules()
     const { useStore, getStorageReadOnlyReason } = await import('../store')
-    expect(getStorageReadOnlyReason()).toBeNull()
-    const saved = useStore.getState()
-    expect(saved.inputs.postFireExpenses).toBeUndefined()
-    expect(saved.canonical!.legacyProjection.postFireExpenses).toHaveLength(1)
-    expect(selectDeterministicResult(saved.inputs, saved.canonical, { nonRegAbsent: false }))
-      .toMatchObject({ status: 'blocked', issues: [{ detail: 'post-fire-cash-flows-not-wired' }] })
+    expect(getStorageReadOnlyReason()).toBe('corrupt')
+    useStore.getState().set({ strategy: 'rrspFirst' })
+    expect(localStorage.getItem('fire-inputs')).toBe(original)
   })
   it('reads old v11 and preserves optional lists through storage and Scenario A without a version bump', async () => {
     const { useStore, getStorageReadOnlyReason } = await hydrate(DEFAULT_INPUTS)

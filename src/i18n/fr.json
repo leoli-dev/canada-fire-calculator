@@ -2053,5 +2053,6 @@
   "valPostFireClock": "Entrez un âge entier pour attribuer les flux supplémentaires à une année civile.",
   "valPostFireAmountMax": "Entrez un montant maximal de {{max}} CAD par occurrence.",
   "valPostFireAnnualLimit": "Après conversion, les flux dépassent le montant annuel pris en charge. Réduisez les montants ou vérifiez l’inflation.",
-  "valPostFireCopies": "Les copies du plan diffèrent sur les flux après FIRE. Restaurez un plan cohérent avant de calculer."
+  "valPostFireCopies": "Les copies du plan diffèrent sur les flux après FIRE. Restaurez un plan cohérent avant de calculer.",
+  "valPostFireNominal": "Le flux prévu ne peut être représenté en dollars nominaux. Réduisez le montant ou vérifiez l’inflation."
 }

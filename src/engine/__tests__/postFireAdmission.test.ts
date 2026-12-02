@@ -9,6 +9,7 @@ import { runCanonicalMonteCarlo, runCanonicalMonteCarloTrial } from '../../canon
 import { CANONICAL_MC_VERSION } from '../../canonicalMcProtocol'
 import { runMonteCarlo } from '../monteCarlo'
 import { runProjection } from '../projection'
+import { requiredFireAssets } from '../solvers'
 import { legacyAnnualSheet } from '../../legacyAnnualSheet'
 import { integratedHeldHomeEstateFixture } from './fixtures/annualIntegratedHeldHomeEstate'
 import { incomeTax } from '../tax'
@@ -29,6 +30,32 @@ const selectedPlan = () => {
 }
 
 describe('post FIRE entry admission', () => {
+  it('blocks a fractional FIRE age before snapshot rebasing can drop the age 61 expense', () => {
+    const cash = { ...inputs, fireAge: 60.5, postFireExpenses: [{ ...item, annualAmount: 200000, schedule: { mode: 'list' as const, ages: [61] } }] }
+    expect(validateInputs(cash)).toContainEqual({ field: 'fireAge', key: 'valPostFireClock', severity: 'error' })
+    expect(requiredFireAssets(cash)).toMatchObject({ status: 'invalid', reason: 'fireAge' })
+    expect(selectDeterministicResult(cash, null, { nonRegAbsent: false })).toMatchObject({ route: 'legacy', result: null })
+    const corrected = { ...cash, fireAge: 61 }
+    expect(validateInputs(corrected).filter(issue => issue.severity === 'error')).toEqual([])
+    expect(requiredFireAssets(corrected)).toMatchObject({ status: 'solved', value: expect.closeTo(450000, 1) })
+    // No cash flow clock requirement is imposed on older item-free plans.
+    const without = { ...inputs, fireAge: 60.5 }
+    expect(validateInputs(without).some(issue => issue.key === 'valPostFireClock')).toBe(false)
+    expect(requiredFireAssets(without)).toMatchObject({ status: 'solved', value: expect.closeTo(250000, 1) })
+  })
+  it('rejects an indexed nominal overflow from a structurally valid import without limiting finite nominal values', () => {
+    const cash = { ...inputs, lifeExpectancy: 105, inflation: 1e25,
+      postFireIncomes: [{ ...item, indexedToInflation: true, schedule: { mode: 'list' as const, ages: [105] } }] }
+    const expected = { field: 'postFireIncomes.0.annualAmount', key: 'valPostFireNominal', severity: 'error' }
+    expect(validateInputs(cash)).toContainEqual(expected)
+    expect(selectDeterministicResult(cash, null, { nonRegAbsent: false })).toMatchObject({ route: 'legacy', result: null, validationIssues: [expected] })
+    expect(() => runMonteCarlo(cash, 1)).toThrow('valPostFireNominal')
+    const finite = { ...cash, inflation: 1e5 }
+    expect(validatePostFireCashFlows(finite)).toEqual([])
+    const nominal = runProjection(finite, undefined, undefined, { captureAnnualDetails: true }).rows.at(-1)!.annualDetails!.postFire[0].nominal
+    expect(Number.isFinite(nominal)).toBe(true)
+    expect(nominal).toBeGreaterThan(Number.MAX_SAFE_INTEGER)
+  })
   it('blocks an edited fractional partner clock and restores the accepted expense when corrected', () => {
     const original = useStore.getState()
     try {

@@ -40,6 +40,21 @@ it('retains zero amount annual tables and item free behavior', () => {
   expect(screen.queryByTestId('post-fire-pending-annual')).toBeNull()
 })
 
+it('guards an expense-only surplus without labelling all pension cash as spending demand', () => {
+  const cash = { ...inputs, pension: { annualAmount: 100000, startAge: 60, indexation: 1, bridgeAnnual: 0 },
+    postFireExpenses: [{ ...item, annualAmount: 10000 }] }
+  const result = runProjection(cash, undefined, undefined, { captureAnnualDetails: true })
+  expect(result.rows[0].annualDetails!.spendingTarget).toBe(60000)
+  const before = runProjection({ ...cash, postFireExpenses: [] }, undefined, undefined, { captureAnnualDetails: true }).rows[0]
+  expect(result.rows[0].tax).toBe(before.tax)
+  expect(result.rows[0].annualDetails!.spendingTarget! + result.rows[0].tax - (before.annualDetails!.spendingTarget! + before.tax)).toBeCloseTo(10000, 6)
+  expect(result.rows[0].annualDetails!.spendingTarget! + result.rows[0].tax).toBeLessThan(100000)
+  expect(result.rows[0].netCash).toBeGreaterThan(60000)
+  render(<IncomeChart result={result} fireAge={60} />)
+  expect(screen.getByTestId('post-fire-pending-income')).toBeTruthy()
+  expect(document.querySelector('.recharts-wrapper')).toBeNull()
+})
+
 it('compares actual Scenario A outcomes and final net worth for valid extra cash flows', () => {
   const cash = { ...inputs, postFireIncomes: [item], postFireExpenses: [{ ...item, annualAmount: 10000 }] }
   useStore.setState({ inputs: cash, canonical: refreshCanonicalFromLegacy(null, cash), scenarioA: inputs, scenarioACanonical: refreshCanonicalFromLegacy(null, inputs) })

@@ -31,7 +31,9 @@ export function IncomeChart(props: {
   const cad = useCad()
   const cadTick = useCadCompact()
   const k = props.scale ?? (() => 1)
-  if (props.result.rows.some(row => row.postFireIncome)) return <PostFirePending surface="income" />
+  if (props.result.rows.some(row => row.postFireIncome || row.postFireExpense > 0 &&
+    (row.annualDetails?.spendingTarget == null || row.netCash > row.annualDetails.spendingTarget + .01)))
+    return <PostFirePending surface="income" />
   const data = props.result.rows
     .filter((r) => r.phase !== 'accumulation')
     .map((r) => ({

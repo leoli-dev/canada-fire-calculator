@@ -2044,5 +2044,6 @@
   "valPostFireClock": "Enter a whole number for this age so the extra cash flows can be assigned to a calendar year.",
   "valPostFireAmountMax": "Enter an amount no greater than {{max}} CAD per occurrence.",
   "valPostFireAnnualLimit": "The extra cash flows exceed the supported annual amount after currency conversion. Reduce the amounts or review inflation.",
-  "valPostFireCopies": "The saved copies disagree about extra cash flows after FIRE. Restore a consistent saved plan before calculating."
+  "valPostFireCopies": "The saved copies disagree about extra cash flows after FIRE. Restore a consistent saved plan before calculating.",
+  "valPostFireNominal": "The scheduled cash flow cannot be represented in nominal dollars. Reduce the amount or review inflation."
 }

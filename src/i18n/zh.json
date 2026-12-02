@@ -2053,5 +2053,6 @@
   "valPostFireClock": "请将此年龄填写为整数，以便将额外收支对应到具体年份。",
   "valPostFireAmountMax": "每次发生的金额不可超过 {{max}} 加元。",
   "valPostFireAnnualLimit": "金额换算后的额外收支超过可支持的年度上限。请降低金额或检查通胀设置。",
-  "valPostFireCopies": "存档中的 FIRE 后额外收支不一致。请恢复内容一致的计划后再计算。"
+  "valPostFireCopies": "存档中的 FIRE 后额外收支不一致。请恢复内容一致的计划后再计算。",
+  "valPostFireNominal": "某个发生年份的收支无法以名义加元表示。请降低金额或检查通胀设置。"
 }
