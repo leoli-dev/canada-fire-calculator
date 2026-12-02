@@ -4,6 +4,7 @@ import { Button, ReadableFieldValues, StatusChip } from '../ui'
 import { useStore } from '../store'
 
 const Search = createContext('')
+const CollapseRequests = createContext<Set<() => void> | null>(null)
 export const useProfessionalSearch = () => useContext(Search).trim().toLocaleLowerCase()
 export const professionalSearchMatches = (query: string, text: string) => query.split(/\s+/).every(word => text.toLocaleLowerCase().includes(word))
 
@@ -11,6 +12,7 @@ export function ProfessionalInputs({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const root = useRef<HTMLDivElement>(null)
+  const collapseRequests = useRef(new Set<() => void>())
   useEffect(() => {
     const media = window.matchMedia('(max-width: 640px)')
     const enforce = () => {
@@ -29,17 +31,17 @@ export function ProfessionalInputs({ children }: { children: ReactNode }) {
     const node = root.current
     return () => { node?.removeEventListener('toggle', toggle, true); media.removeEventListener('change', enforce) }
   }, [])
-  return <ReadableFieldValues.Provider value={{ options: t('ui.professional.options'), close: t('ui.close') }}><Search.Provider value={search}><div ref={root} className="professional-inputs" onClickCapture={event => {
+  return <ReadableFieldValues.Provider value={{ options: t('ui.professional.options'), close: t('ui.close') }}><Search.Provider value={search}><CollapseRequests.Provider value={collapseRequests.current}><div ref={root} className="professional-inputs" onClickCapture={event => {
     const group = (event.target as HTMLElement).closest('summary')?.parentElement
     if (group?.matches('.professional-group:not([open])') && window.matchMedia('(max-width: 640px)').matches)
       root.current?.querySelectorAll<HTMLElement>('.professional-group[open]').forEach(open => { open.dataset.explicitClose = 'true' })
   }}>
     <div className="professional-tools">
       <label className="professional-search"><span className="sr-only">{t('ui.professional.search')}</span><input type="search" value={search} placeholder={t('ui.professional.search')} onChange={event => setSearch(event.target.value)} /></label>
-      <Button onClick={() => { setSearch(''); root.current?.querySelectorAll<HTMLDetailsElement>('.professional-group[open]').forEach(group => { group.dataset.explicitClose = 'true'; group.open = false }) }}>{t('ui.professional.collapse')}</Button>
+      <Button onClick={() => { setSearch(''); collapseRequests.current.forEach(collapse => collapse()) }}>{t('ui.professional.collapse')}</Button>
     </div>
     {children}
-  </div></Search.Provider></ReadableFieldValues.Provider>
+  </div></CollapseRequests.Provider></Search.Provider></ReadableFieldValues.Provider>
 }
 
 /** Keep editors mounted when a group closes or a search hides it, including uncommitted drafts. */
@@ -57,7 +59,18 @@ export function ProfessionalGroup({ name, title, summary, fields = [], needsRevi
   const root = useRef<HTMLDetailsElement>(null)
   const closingBySummary = useRef(false)
   const closedForSearch = useRef<string | null>(null)
+  const collapseRequests = useContext(CollapseRequests)
   const [matches, setMatches] = useState(true)
+  useLayoutEffect(() => {
+    if (!collapseRequests) return
+    const collapse = () => {
+      closedForSearch.current = query
+      onClose?.(true)
+      if (root.current) root.current.open = false
+    }
+    collapseRequests.add(collapse)
+    return () => { collapseRequests.delete(collapse) }
+  }, [collapseRequests, onClose, query])
   useLayoutEffect(() => { closedForSearch.current = null }, [query])
   useLayoutEffect(() => { if (root.current) root.current.open = name === "profile" || !window.matchMedia("(max-width: 640px)").matches }, [])
   useLayoutEffect(() => {

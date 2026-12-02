@@ -238,3 +238,23 @@ it('explicit group closure collapses semantic errors and discards only transient
   await user.click(screen.getByRole('button', { name: 'First' }))
   expect(amount().value).toBe('6,000')
 })
+it('Collapse all resets a mounted invalid editor even after search closes and hides its disclosure', async () => {
+  seed(); const view = render(<Demo />)
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Contract' }))
+  await user.clear(amount())
+  await user.type(screen.getByRole('searchbox'), 'Annual after-tax savings')
+  const group = view.container.querySelector<HTMLDetailsElement>('[data-group="postFire"]')!
+  // Phone accordion search closes the native disclosure without an explicit close request.
+  act(() => { group.open = false; group.dispatchEvent(new Event('toggle')) })
+  expect(group.hidden).toBe(true)
+  expect(view.container.querySelectorAll('.post-fire-item.editing').length).toBe(1)
+  await user.click(screen.getByRole('button', { name: 'Collapse all' }))
+  expect(view.container.querySelectorAll('.post-fire-item.editing').length).toBe(0)
+  await user.click(group.querySelector('summary')!)
+  expect(view.container.querySelectorAll('.post-fire-item.editing').length).toBe(0)
+  expect(screen.queryByText('Enter a number before finishing.')).toBeNull()
+  expect(useStore.getState().inputs.postFireIncomes![0].annualAmount).toBe(6000)
+  await user.click(screen.getByRole('button', { name: 'Contract' }))
+  expect(amount().value).toBe('6,000')
+})
