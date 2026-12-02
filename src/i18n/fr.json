@@ -2062,7 +2062,6 @@
     "pending": {
       "income": "Ce graphique des revenus est indisponible pour les plans avec des flux après FIRE tant que son détail n’est pas mis à jour. La projection inclut ces montants.",
       "tax": "Ce détail fiscal est indisponible pour les plans avec des flux après FIRE tant que ses sources ne sont pas mises à jour. La projection inclut l’impôt résultant.",
-      "annual": "La feuille annuelle détaillée et son export sont indisponibles pour les plans avec des flux après FIRE tant que ce détail n’est pas mis à jour. La projection inclut ces montants.",
       "comparison": "La comparaison est indisponible car les flux supplémentaires d’un plan doivent être corrigés. Vous pouvez restaurer un plan cohérent.",
       "summary": "Le montant des dépenses correspond au coût de la vie annuel. Les dépenses après FIRE s’y ajoutent. La projection inclut les revenus et dépenses supplémentaires."
     },
@@ -2165,7 +2164,6 @@
       "peak": "Année de dépenses maximales",
       "peakValue": "{{age}} ans · {{amount}}",
       "basis": "Les lignes totalisent les montants nominaux du contrat. Les totaux sont en dollars d’aujourd’hui; les revenus indexés suivent l’inflation.",
-      "annualPending": "La navigation vers chaque élément sera disponible après la mise à jour du détail annuel.",
       "name": "Nom",
       "type": "Type",
       "owner": "Titulaire",

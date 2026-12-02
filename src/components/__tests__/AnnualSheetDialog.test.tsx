@@ -15,13 +15,18 @@ const model: AnnualSheetModel = {
   } }], jumps: [{ id: 'final', label: 'Final', year: 2031, kind: 'terminal' }],
 }
 beforeEach(() => {
+  // jsdom has no layout. Supply rendered boxes for the visibility guard while
+  // keeping the inactive Table representation hidden.
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (this: HTMLElement) {
+    return (this.closest('[hidden]') ? [] : [new DOMRect(0, 0, 100, 44)]) as unknown as DOMRectList
+  })
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => setTimeout(callback, 0))
 })
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 it('defaults to Year, steps and jumps through the same ledger and opens precise Sheet details', async () => {
   render(<AnnualSheetDialog open model={model} moneyMode="real" onClose={vi.fn()} />)

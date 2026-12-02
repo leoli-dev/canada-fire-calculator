@@ -32,10 +32,11 @@ export function postFireTimeline(result: ProjectionResult, inputs: Inputs) {
         .filter(value => value.id === item.id && value.kind === kind)
         .map(value => ({ ...value, age: row.age, year: row.annualDetails!.year })))
       // The engine omits zero amounts. Retain their recorded schedule and zero totals.
-      if (item.annualAmount === 0) for (const index of occurrenceIndices(item, inputs).indices) {
+      const { indices } = occurrenceIndices(item, inputs)
+      if (item.annualAmount === 0) for (const [ordinal, index] of indices.entries()) {
         const row = result.rows.find(row => row.age === inputs.currentAge + index)
         if (row && !occurrences.some(value => value.age === row.age)) occurrences.push({ id: item.id, kind, owner: item.owner,
-          real: 0, nominal: 0, occurrence: occurrences.length + 1, occurrences: 0, age: row.age,
+          real: 0, nominal: 0, occurrence: ordinal + 1, occurrences: indices.length, age: row.age,
           year: row.annualDetails?.year ?? PLAN_TAX_YEAR + index })
       }
       return { item, kind, occurrences, real: occurrences.reduce((sum, value) => sum + value.real, 0),

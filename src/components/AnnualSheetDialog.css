@@ -39,7 +39,9 @@
 .annual-sheet-table th .annual-sheet-inspect { padding: 4px 6px; color: var(--accent); border-color: transparent; background: transparent; flex: none; }
 .annual-sheet-status { display: block; font-size: var(--fs-micro); color: var(--ink-2); font-weight: 400; }
 .annual-sheet-detail { flex: 0 1 auto; min-height: 0; max-height: 30dvh; overflow: auto; padding: 10px; margin: 6px 0; border: 1px solid var(--line-strong); border-radius: var(--r-panel); background: var(--bg); font-size: var(--fs-meta); overscroll-behavior: contain; }
+.annual-sheet-detail { overflow-wrap: anywhere; }
 .annual-sheet-detail h3 { margin: 6px 0; font-size: var(--fs-body); }
+.annual-detail-value { display: block; margin-top: 4px; }
 .annual-sheet-detail dl { display: grid; grid-template-columns: minmax(80px, auto) 1fr; gap: 4px 12px; }
 .annual-sheet-detail dt { font-weight: 600; }
 .annual-sheet-detail dd { margin: 0; overflow-wrap: anywhere; }
@@ -99,8 +101,8 @@
   .annual-year-group:has(button) { padding: 0; }
   .annual-year-group button { width: 100%; text-align: left; justify-content: start; background: transparent; border: 0; }
   .annual-sheet-dialog .annual-year-row { display: flex; width: 100%; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; font-size: var(--fs-meta); font-weight: 400; }
-  .annual-year-row > span:first-child { min-width: 0; flex: 1; }
-  .annual-year-value { text-align: right; font-variant-numeric: tabular-nums; max-width: 48%; }
+  .annual-year-row > span:first-child { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+  .annual-year-value { flex: none; text-align: right; font-variant-numeric: tabular-nums; max-width: 48%; overflow-wrap: anywhere; }
   .annual-year-status { display: block; width: fit-content; margin: 2px 0 0 auto; padding: 1px 6px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-caption); }
   .annual-sheet-dialog .ui-sheet { height: 85dvh; }
   .annual-sheet-dialog .ui-sheet-body { min-height: 0; }

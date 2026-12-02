@@ -2053,7 +2053,6 @@
     "pending": {
       "income": "This income chart is unavailable for plans with extra cash flows after FIRE until its breakdown is updated. The projection includes these amounts.",
       "tax": "This tax breakdown is unavailable for plans with extra cash flows after FIRE until its sources are updated. The projection includes the resulting tax.",
-      "annual": "The detailed annual sheet and its export are unavailable for plans with extra cash flows after FIRE until that breakdown is updated. The projection includes these amounts.",
       "comparison": "Scenario comparison is unavailable because extra cash flows in a saved plan need correction. You can restore a consistent saved plan.",
       "summary": "The spending figure is yearly living costs. Extra expenses after FIRE are added to that amount, and the projection includes both extra income and expenses."
     },
@@ -2156,7 +2155,6 @@
       "peak": "Highest expense year",
       "peakValue": "Age {{age}} · {{amount}}",
       "basis": "Row totals use nominal contract amounts. Summary totals use today’s dollars; indexed income grows with inflation.",
-      "annualPending": "Detailed annual item navigation will be available when the annual breakdown is updated.",
       "name": "Name",
       "type": "Type",
       "owner": "Belongs to",

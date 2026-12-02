@@ -38,7 +38,9 @@ export interface AnnualSheetCell {
   basis?: 'nominal-CAD' | 'nominal-tax-basis'
   /** Override for a native stream whose settlement clock differs from the column. */
   realFactor?: number
-  /** Explicit real-basis difference for presentation bridges only (never a cash flow). */
+  /** Recorded native real amount, or an explicit real-basis presentation bridge.
+   * Preserves captured contract precision without a nominal round trip.
+   */
   realValue?: number
   nativeBasis?: AnnualSheetText
   conversion?: AnnualSheetText
@@ -64,7 +66,7 @@ export interface AnnualSheetJump {
   id: string
   label: AnnualSheetText
   year: number
-  kind: 'retirement' | 'living-shortfall' | 'event-shortfall' | 'terminal' | 'benefit' | 'property' | 'other'
+  kind: 'retirement' | 'living-shortfall' | 'event-shortfall' | 'terminal' | 'benefit' | 'property' | 'event' | 'other'
   rowId?: string
   reason?: AnnualSheetText
   entityId?: string
