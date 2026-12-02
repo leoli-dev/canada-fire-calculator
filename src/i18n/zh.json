@@ -2062,7 +2062,7 @@
     "pending": {
       "income": "收入图暂未支持 FIRE 后额外收支的分项展示，暂不提供。投影计算已包含这些金额。",
       "tax": "税额图暂未支持 FIRE 后额外收入的来源分摊展示，暂不提供。投影计算已包含相应税额。",
-      "annual": "逐年明细和导出暂未支持 FIRE 后额外收支的分项展示，暂不提供。投影计算已包含这些金额。",
+      "annual": "详细年度报表及其导出暂未支持 FIRE 后额外收支的分项展示，暂不提供。投影计算已包含这些金额。",
       "comparison": "存档中的额外收支需要修正，暂不提供情景比较。可恢复内容一致的计划。",
       "summary": "支出数值为每年生活费，FIRE 后额外支出在其基础上另加。投影计算已包含额外收入和支出。"
     },
@@ -2142,15 +2142,15 @@
     },
     "unsure": "还不确定",
     "sustainableNote": "额外支出照付，这里只调整每年生活费。",
-    "chartNote": "零线以下的柱是 FIRE 后额外支出，它已经包含在“所需”虚线里，所以这些年份要从账户多取钱。",
-    "incomeSummary": "FIRE 后额外收入共 {{n}} 年。",
+    "chartNote": "零线以下的柱是 FIRE 后额外支出，已经包含在“所需”虚线里，可能增加这些年份的账户提款。",
+    "incomeSummary": "FIRE 后额外收入共 {{count}} 年。",
     "expenseSummary": "支出最多的一年是 {{age}} 岁，{{amount}}。",
     "ownerSelf": "本人",
     "ownerPartner": "伴侣",
     "card": {
       "title": "FIRE 后额外收支",
-      "count": "共 {{n}} 笔",
-      "rowTotal": "{{n}} 次 · 名义 {{amount}}",
+      "count": "共 {{count}} 笔",
+      "rowTotal": "{{count}} 次 · 名义 {{amount}}",
       "open": "在逐年明细中查看{{name}}",
       "incomeTotal": "额外收入合计（今天的钱）",
       "taxableTotal": "其中计税",

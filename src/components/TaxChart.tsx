@@ -13,7 +13,7 @@ import {
   YAxis,
 } from 'recharts'
 import { marginalRate, type Inputs, type ProjectionResult } from '../engine'
-import { useCad, useCadCompact } from '../format'
+import { useCad, useCadCompact, useCadDetail } from '../format'
 import { Jargon } from './Jargon'
 
 
@@ -74,6 +74,7 @@ export function TaxChart(props: {
   const id = useId().replace(/:/g, '')
   const { hidden, toggle } = useChartSeries()
   const cad = useCad()
+  const detailCad = useCadDetail()
   const cadTick = useCadCompact()
   const k = props.scale ?? (() => 1)
   const persons = props.inputs.partner ? 2 : 1
@@ -110,7 +111,7 @@ export function TaxChart(props: {
       }
     })
 
-  const hasPostFireIncome = data.some(d => d.postFireIncome > 0 || d.taxablePostFireIncome > 0)
+  const hasPostFireIncome = data.some(d => d.postFireIncome > 0)
   const hasProperty = data.some((d) => d.property > 0 || d.taxableProperty > 0)
   const hasExtra = data.some((d) => d.extraIncome > 0 || d.taxableExtraIncome > 0)
   const hasPension = data.some((d) => d.pension > 0 || d.taxablePension > 0)
@@ -152,9 +153,10 @@ export function TaxChart(props: {
         <p>{t('total')}：{cad(d.total)}</p>
         {visibleSources.map((key) => (
           <p key={key} className="chart-tooltip-source" style={{ '--series-color': COLORS[key] } as React.CSSProperties}>
-            {sourceLabels[key]}：{t('taxTaxablePrefix')} {cad(d[TAXABLE_KEY[key]])} → {t('taxLabel')} {cad(d[key])}
+            {sourceLabels[key]}：{t('taxTaxablePrefix')} {(key === 'postFireIncome' ? detailCad : cad)(d[TAXABLE_KEY[key]])} → {t('taxLabel')} {(key === 'postFireIncome' ? detailCad : cad)(d[key])}
           </p>
         ))}
+        {!hasPostFireIncome && d.taxablePostFireIncome > 0 && <p>{sourceLabels.postFireIncome}：{t('taxTaxablePrefix')} {detailCad(d.taxablePostFireIncome)}</p>}
         <p>{t('taxTotalTaxable')}：{cad(d.totalTaxable)}</p>
         <p>{t('taxAvgRate')}：{(d.avgRate * 100).toFixed(1)}%</p>
         <p>{t('colMarginal')}：{(d.marginalRate * 100).toFixed(1)}%</p>

@@ -22,12 +22,11 @@
 .post-fire-tooltip-item { padding-left: var(--s-4); }
 .income-chart-tooltip { max-width: min(360px, calc(100vw - 32px)); white-space: normal; overflow-wrap: anywhere; }
 @container (max-width: 640px) {
-  .post-fire-timeline-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 76px; gap: var(--s-1) var(--s-2); }
+  .post-fire-timeline-row { grid-template-columns: minmax(0, 1fr); min-height: 92px; gap: var(--s-1); }
   .post-fire-timeline-name { grid-column: 1; }
-  .post-fire-timeline-total { grid-column: 2; grid-row: 1; }
-  .post-fire-timeline-track { grid-column: 1 / -1; grid-row: 2; }
+  .post-fire-timeline-total { grid-column: 1; grid-row: 2; text-align: left; }
+  .post-fire-timeline-track { grid-column: 1; grid-row: 3; }
   .post-fire-timeline-axis { display: block; }
-  .post-fire-timeline-axis span:nth-child(even):not(:last-child) { display: none; }
   .post-fire-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .post-fire-totals > div:nth-child(2) { border-right: 0; }
   .post-fire-totals > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }

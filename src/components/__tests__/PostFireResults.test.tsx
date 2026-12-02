@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
-import { DEFAULT_INPUTS } from '../../store'
+import { DEFAULT_INPUTS, DEFAULT_PARTNER } from '../../store'
 import { runProjection, type Inputs, type PostFireIncome } from '../../engine'
 import { incomeChartData, postFireDisplayAmount, postFireTimeline } from '../../postFireResults'
 import { PostFireCashFlowsCard } from '../PostFireCashFlowsCard'
@@ -59,8 +59,8 @@ it('keeps zero entries accessible without advertising positive series or expense
   expect(document.querySelector('[data-series="postFireIncome"]')).toBeNull()
 })
 
-it('keeps fractional actual flows and tax attribution visible', () => {
-  const plan = { ...inputs, postFireIncomes: [{ ...item, annualAmount: .2, taxable: true }], postFireExpenses: [{ ...item, annualAmount: .1 }] }
+it('keeps fractional actual flows and positive tax attribution visible', () => {
+  const plan = { ...inputs, pension: { annualAmount: 120000, startAge: 55, indexation: 1, bridgeAnnual: 0 }, postFireIncomes: [{ ...item, annualAmount: .2, taxable: true }], postFireExpenses: [{ ...item, annualAmount: .1 }] }
   const result = project(plan)
   const point = incomeChartData(result).find(row => row.age === 60)!
   expect(point.postFireIncome).toBeGreaterThan(0)
@@ -68,6 +68,55 @@ it('keeps fractional actual flows and tax attribution visible', () => {
   render(<><IncomeChart result={result} fireAge={55} /><TaxChart result={result} inputs={plan} /></>)
   expect(document.querySelectorAll('[data-series="postFireIncome"]')).toHaveLength(2)
   expect(document.querySelector('[data-series="postFireExpense"]')).toBeTruthy()
+})
+
+it('does not advertise a tax area for a taxable payment covered by credits', () => {
+  const plan = { ...inputs, postFireIncomes: [{ ...item, annualAmount: .35, taxable: true }] }
+  const result = project(plan)
+  expect(result.rows.some(row => row.taxableBySource.postFireIncome > 0)).toBe(true)
+  expect(result.rows.every(row => row.taxBySource.postFireIncome === 0)).toBe(true)
+  render(<TaxChart result={result} inputs={plan} />)
+  expect(document.querySelector('[data-series="postFireIncome"]')).toBeNull()
+})
+
+it('keeps cents in fractional timeline totals and whole dollars compact', async () => {
+  await setLanguage('en')
+  const plan = { ...inputs, inflation: 0, postFireIncomes: [{ ...item, annualAmount: .25 }], postFireExpenses: [{ ...item, annualAmount: 1000 }] }
+  render(<PostFireCashFlowsCard result={project(plan)} inputs={plan} />)
+  const table = screen.getByRole('table', { hidden: true })
+  expect(table.textContent).toContain('CA$0.50')
+  expect(table.textContent).toContain('CA$2,000')
+  expect(table.textContent).not.toContain('2,000.00')
+})
+
+it('retains the engine household year and the owner age for partner timeline marks', async () => {
+  await setLanguage('en')
+  const plan = { ...inputs, partner: { ...DEFAULT_PARTNER, currentAge: 38 },
+    postFireIncomes: [{ ...item, owner: 'partner' as const, schedule: { mode: 'list' as const, ages: [57, 61] } }] }
+  const result = project(plan)
+  const timeline = postFireTimeline(result, plan)[0]
+  expect(timeline.occurrences.map(value => value.age)).toEqual([60, 64])
+  render(<PostFireCashFlowsCard result={result} inputs={plan} />)
+  expect(document.querySelectorAll('.post-fire-timeline-marker')).toHaveLength(2)
+  expect(screen.getByRole('table', { hidden: true }).textContent).toContain('57, 61')
+})
+
+it.each([
+  ['en', 1, '1 item', '1 time ·', 'in 1 year.'],
+  ['en', 2, '2 items', '2 times ·', 'in 2 years.'],
+  ['fr', 1, '1 élément', '1 fois ·', 'pendant 1 année.'],
+  ['fr', 2, '2 éléments', '2 fois ·', 'pendant 2 années.'],
+  ['zh', 1, '共 1 笔', '1 次 ·', '共 1 年。'],
+  ['zh', 2, '共 2 笔', '2 次 ·', '共 2 年。'],
+] as const)('localizes new D counts in %s with %i occurrences', async (language, count, heading, total, summary) => {
+  await setLanguage(language)
+  const plan = { ...inputs, postFireIncomes: Array.from({ length: count }, (_, index) => ({ ...item, id: `count${index}`,
+    schedule: { mode: 'list' as const, ages: count === 1 ? [60] : [60, 64] } })) }
+  const result = project(plan)
+  const { container } = render(<><PostFireCashFlowsCard result={result} inputs={plan} /><IncomeChart result={result} fireAge={55} /></>)
+  expect(container.querySelector('.post-fire-results .chart-heading > span')?.textContent).toBe(heading)
+  expect(container.querySelector('.post-fire-timeline-total')?.textContent).toContain(total)
+  expect(container.textContent).toContain(summary)
 })
 
 it('offers E the captured first year and stable item row destination', async () => {
