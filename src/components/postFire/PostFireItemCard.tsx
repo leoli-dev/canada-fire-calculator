@@ -10,8 +10,9 @@ import './postFire.css'
 
 export type PostFireItem = PostFireIncome | PostFireExpense
 export interface PostFireHousehold { hasPartner: boolean; selfFireAge: number; partnerFireAge: number | null; selfMaxAge: number; partnerMaxAge: number | null; selfCurrentAge: number; partnerCurrentAge: number | null; baseYear: number }
-export function PostFireItemCard({ kind, item, index, editing, density, issues, household, onEdit, onDone, onCancel, onChange, onRemove, onModeChange, focusOnOpen = true, returnFocusTo, searchFields }: {
+export function PostFireItemCard({ kind, item, index, editing, density, issues, household, onEdit, onDone, onCancel, onChange, onRemove, onModeChange, focusOnOpen = true, returnFocusTo, searchFields, drafts, onDraftChange }: {
   kind: 'income' | 'expense'; item: PostFireItem; index: number; editing: boolean; density: 'guided' | 'professional'; issues: ValidationIssue[]; household: PostFireHousehold;
+  drafts?: Record<string, string>; onDraftChange?(field: string, raw?: string): void;
   focusOnOpen?: boolean; returnFocusTo?: HTMLElement | null; searchFields?: string;
   onEdit(): void; onDone(): void; onCancel(): void; onChange(next: PostFireItem): void; onRemove(): void; onModeChange?(mode: 'range' | 'list'): void
 }) {
@@ -27,7 +28,7 @@ export function PostFireItemCard({ kind, item, index, editing, density, issues, 
   const ownerFocusRequested = useRef(false)
   useLayoutEffect(() => {
     if (editing && !wasEditing.current) {
-      snapshot.current = structuredClone(item); setNameDraft(item.name); setAmountInvalid(false); setAmountDraft(undefined); setScheduleInvalid(false)
+      snapshot.current = structuredClone(item); setNameDraft(item.name); setAmountInvalid(drafts?.annualAmount !== undefined); setAmountDraft(drafts?.annualAmount); setScheduleInvalid(Object.keys(drafts ?? {}).some(key => key.startsWith('schedule.')))
       invokingControl.current = returnFocusTo ?? invokingControl.current
       if (focusOnOpen) name.current?.focus()
     }
@@ -47,9 +48,9 @@ export function PostFireItemCard({ kind, item, index, editing, density, issues, 
   const beginEdit = (event: React.MouseEvent<HTMLButtonElement>) => { invokingControl.current = event.currentTarget; onEdit(); if (editing) name.current?.focus() }
   const path = `${kind === 'income' ? 'postFireIncomes' : 'postFireExpenses'}.${index}`
   const [nameDraft, setNameDraft] = useState(item.name)
-  const [amountInvalid, setAmountInvalid] = useState(false)
-  const [amountDraft, setAmountDraft] = useState<string>()
-  const [scheduleInvalid, setScheduleInvalid] = useState(false)
+  const [amountInvalid, setAmountInvalid] = useState(drafts?.annualAmount !== undefined)
+  const [amountDraft, setAmountDraft] = useState<string | undefined>(drafts?.annualAmount)
+  const [scheduleInvalid, setScheduleInvalid] = useState(Object.keys(drafts ?? {}).some(key => key.startsWith('schedule.')))
   const errors = amountInvalid || scheduleInvalid || issues.some(issue => issue.severity === 'error')
   const income = kind === 'income' ? item as PostFireIncome : undefined
   const ownerResolved = item.owner === 'self' || (household.hasPartner && household.partnerFireAge !== null && household.partnerMaxAge !== null && household.partnerCurrentAge !== null)
@@ -68,8 +69,8 @@ export function PostFireItemCard({ kind, item, index, editing, density, issues, 
       <Field as="div" className="field"><label htmlFor={`${id}-name`}>{t('postFire.field.name')}</label><input id={`${id}-name`} ref={name} value={nameDraft} aria-invalid={forField('name').some(issue => issue.severity === 'error') || undefined} aria-describedby={description('name')} onChange={event => { setNameDraft(event.target.value); onChange({ ...item, name: event.target.value.trim() }) }} />{messages('name')}</Field>
       {(household.hasPartner || item.owner === 'partner') && <Field as="div" className="field"><span id={`${id}-owner`}>{t('postFire.field.owner')}</span><Segmented aria-labelledby={`${id}-owner`} aria-invalid={forField('owner').some(issue => issue.severity === 'error') || undefined} aria-describedby={description('owner')}>{(['self', 'partner'] as const).map(owner => <Button key={owner} disabled={owner === 'partner' && !household.hasPartner} aria-pressed={item.owner === owner} onClick={() => { ownerFocusRequested.current = owner === 'self' && !household.hasPartner; onChange({ ...item, owner }) }}>{t(`migrationKinds.${owner}`)}</Button>)}</Segmented>{messages('owner')}</Field>}
       <p className="hint">{t('postFire.field.ownerHint')}</p>
-      <Field as="div" className="field" data-search-labels={`${t('postFire.field.amountNominal')} ${t('postFire.field.amountReal')}`}><label htmlFor={`${id}-amount`}>{t(income?.indexedToInflation ? 'postFire.field.amountReal' : 'postFire.field.amountNominal')}</label><NumberInput id={`${id}-amount`} value={Number.isFinite(item.annualAmount) ? item.annualAmount : null} draft={amountDraft} preserveInvalidDraft onDraftChange={raw => { const invalid = raw.trim() === '' || !Number.isFinite(Number(raw)); setAmountInvalid(invalid); setAmountDraft(invalid ? raw : undefined); return invalid }} onChange={value => { if (value !== null) onChange({ ...item, annualAmount: value }) }} invalid={amountInvalid || forField('annualAmount').some(issue => issue.severity === 'error')} describedBy={`${description('annualAmount')} ${id}-amount-draft`} />{messages('annualAmount')}{amountInvalid && <em id={`${id}-amount-draft`} className="field-issue error">{t('postFire.invalidDraft')}</em>}</Field>
-      <ScheduleEditor schedule={item.schedule} minAge={minAge} maxAge={maxAge} issues={issues} path={`${path}.schedule`} onChange={schedule => onChange({ ...item, schedule })} onModeChange={onModeChange} onDraftInvalid={setScheduleInvalid} />
+      <Field as="div" className="field" data-search-labels={`${t('postFire.field.amountNominal')} ${t('postFire.field.amountReal')}`}><label htmlFor={`${id}-amount`}>{t(income?.indexedToInflation ? 'postFire.field.amountReal' : 'postFire.field.amountNominal')}</label><NumberInput id={`${id}-amount`} value={Number.isFinite(item.annualAmount) ? item.annualAmount : null} draft={amountDraft} preserveInvalidDraft onDraftChange={raw => { const invalid = raw.trim() === '' || !Number.isFinite(Number(raw)); setAmountInvalid(invalid); setAmountDraft(invalid ? raw : undefined); onDraftChange?.('annualAmount', invalid ? raw : undefined); return invalid }} onChange={value => { if (value !== null) onChange({ ...item, annualAmount: value }) }} invalid={amountInvalid || forField('annualAmount').some(issue => issue.severity === 'error')} describedBy={`${description('annualAmount')} ${id}-amount-draft`} />{messages('annualAmount')}{amountInvalid && <em id={`${id}-amount-draft`} className="field-issue error">{t('postFire.invalidDraft')}</em>}</Field>
+      <ScheduleEditor drafts={drafts} onDraftChange={onDraftChange} schedule={item.schedule} minAge={minAge} maxAge={maxAge} issues={issues} path={`${path}.schedule`} onChange={schedule => onChange({ ...item, schedule })} onModeChange={onModeChange} onDraftInvalid={setScheduleInvalid} />
       {income && <><Field className="post-fire-toggle"><Switch checked={income.indexedToInflation} aria-describedby={`${id}-indexed-help`} onChange={event => onChange({ ...income, indexedToInflation: event.target.checked })} /><span>{t('postFire.field.indexed')}</span></Field><p className="hint" id={`${id}-indexed-help`}>{t('postFire.field.indexedHelp')}</p><Field className="post-fire-toggle"><input type="checkbox" checked={income.taxable} aria-describedby={`${id}-taxable-help`} onChange={event => onChange({ ...income, taxable: event.target.checked })} /><span>{t('postFire.field.taxable')}</span></Field><p className="hint" id={`${id}-taxable-help`}>{t('postFire.field.taxableHelp')}</p></>}
       <SchedulePreview schedule={item.schedule} minAge={minAge} maxAge={maxAge} currentAge={currentAge} baseYear={household.baseYear} inWindow={invalidSchedule} />
       {messages('schedule')}

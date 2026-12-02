@@ -3,6 +3,10 @@ export type PageGuidance = { why: string; find: string; example: string }
 type Copy = [why: string, find: string, example: string]
 
 const en: Record<string, Copy> = {
+  'income.postFire': ["Decide whether you expect fixed payments beyond ordinary living costs or benefits.", "Check your insurance illustration, annuity contract, lease or payment schedule. Use the named person’s ages.", "A fixed CA$6,000 payment stays CA$6,000 in the contract. Its purchasing power falls over time."],
+  'income.postFire.items': ["These payments change the money drawn from your accounts after FIRE. Taxable income also affects tax and benefits.", "Check your insurance illustration, annuity contract, lease or payment schedule. Use the named person’s ages.", "A fixed CA$6,000 payment stays CA$6,000 in the contract. Its purchasing power falls over time."],
+  'spending.postFire': ["Decide whether you expect fixed payments beyond ordinary living costs or benefits.", "Use the payment schedule. Exclude costs already in your living budget, mortgages or loans entered under Housing, and payments before FIRE.", "A fixed CA$6,000 payment stays CA$6,000 in the contract. Its purchasing power falls over time."],
+  'spending.postFire.items': ["Premiums, car replacements, repairs and tuition may only happen in specific years. The plan includes the extra withdrawals and tax.", "Use the payment schedule. Exclude costs already in your living budget, mortgages or loans entered under Housing, and payments before FIRE.", "A fixed CA$6,000 payment stays CA$6,000 in the contract. Its purchasing power falls over time."],
   'family.spouseSupport': ['The spouse amount and some provincial credits depend on living together and supporting each other.', 'Answer for how you live today; a short separation for work or health still counts as living together.', 'Alex and their partner share a home and pool money, so Alex answers yes.'],
   'family.livesAlone': ['Living alone adds a Québec credit that shares the same income test as the age amount.', 'Answer for the whole tax year; a roommate or adult child at home means no, a minor child alone with you still counts.', 'Alex, 68, lives alone in a condo, so Alex answers yes.'],
   'family.qcDrug': ['Quebec adds a prescription-drug premium to the tax of people on the public RAMQ plan; private group plans and verified exemptions pay none.', 'Check your benefits booklet or your employer plan; at 65 most people move to RAMQ automatically unless they keep a group plan.', 'Alex keeps a group plan from a former employer (private) while their partner is on RAMQ (public).'],
@@ -81,6 +85,10 @@ const en: Record<string, Copy> = {
 }
 
 const zh: Record<string, Copy> = {
+  'income.postFire': ["先确定是否有日常生活费或福利以外的固定收支。不确定也可以保留已有条目。", "查看保单给付表、年金合同、租约或付款计划。年龄按条目归属人计算。", "合同中固定的 CA$6,000 每次都是相同金额，但未来的购买力会下降。"],
+  'income.postFire.items': ["这些钱改变 FIRE 后每年从投资账户取出的金额。计税收入还会影响税款和福利。", "查看保单给付表、年金合同、租约或付款计划。年龄按条目归属人计算。", "合同中固定的 CA$6,000 每次都是相同金额，但未来的购买力会下降。"],
+  'spending.postFire': ["先确定是否有日常生活费或福利以外的固定收支。不确定也可以保留已有条目。", "查看付款计划。不要重复填写生活费里已有的开销、住房与贷款页已录入的房贷和其他贷款，也不要填 FIRE 前的支出。", "合同中固定的 CA$6,000 每次都是相同金额，但未来的购买力会下降。"],
+  'spending.postFire.items': ["保费、换车、大修和学费可能只在特定年份支付。计划会计算额外提款和相应税款。", "查看付款计划。不要重复填写生活费里已有的开销、住房与贷款页已录入的房贷和其他贷款，也不要填 FIRE 前的支出。", "合同中固定的 CA$6,000 每次都是相同金额，但未来的购买力会下降。"],
   'family.spouseSupport': ['配偶抵免和部分省级抵免，取决于你们是否同住并互相扶养。', '按现在的生活状况回答；因工作或健康短暂分开仍算同住。', 'Alex和伴侣同住、共同管理开支，所以选“是”。'],
   'family.livesAlone': ['独居会增加一项魁省抵免，和年龄金额共用同一个收入递减。', '按整个税年回答；有室友或成年子女同住就选否，只和未成年子女同住仍算独居。', 'Alex今年68岁，独自住在公寓里，所以选“是”。'],
   'family.qcDrug': ['魁北克对参加RAMQ公共药保的人在报税时加收处方药保费；私人团体保险或已核实豁免的人不用交。', '查看福利手册或雇主保险；多数人满65岁会自动转到RAMQ，除非保留团体保险。', 'Alex保留前雇主的团体保险（私人），伴侣参加RAMQ（公共）。'],
@@ -161,6 +169,10 @@ const zh: Record<string, Copy> = {
 // French copy stays page-specific as well; concise wording keeps the drawer readable.
 const fr: Record<string, Copy> = Object.fromEntries(Object.entries(en).map(([id, copy]) => [id, copy]))
 Object.assign(fr, {
+  'income.postFire': ["Indiquez si des paiements fixes s’ajoutent aux frais courants ou aux prestations.", "Consultez votre illustration d’assurance, contrat de rente, bail ou échéancier. Utilisez les âges du titulaire.", "Un paiement fixe de 6 000 $ CA reste identique au contrat. Son pouvoir d’achat diminue avec le temps."],
+  'income.postFire.items': ["Ces paiements changent les retraits après FIRE. Un revenu imposable modifie aussi l’impôt et les prestations.", "Consultez votre illustration d’assurance, contrat de rente, bail ou échéancier. Utilisez les âges du titulaire.", "Un paiement fixe de 6 000 $ CA reste identique au contrat. Son pouvoir d’achat diminue avec le temps."],
+  'spending.postFire': ["Indiquez si des paiements fixes s’ajoutent aux frais courants ou aux prestations.", "Consultez l’échéancier. Excluez le coût de la vie déjà inscrit, les prêts et hypothèques saisis sous Logement, et les paiements avant FIRE.", "Un paiement fixe de 6 000 $ CA reste identique au contrat. Son pouvoir d’achat diminue avec le temps."],
+  'spending.postFire.items': ["Les primes, véhicules, travaux et frais de scolarité peuvent toucher certaines années seulement. Le plan compte les retraits et l’impôt supplémentaires.", "Consultez l’échéancier. Excluez le coût de la vie déjà inscrit, les prêts et hypothèques saisis sous Logement, et les paiements avant FIRE.", "Un paiement fixe de 6 000 $ CA reste identique au contrat. Son pouvoir d’achat diminue avec le temps."],
   'family.spouseSupport': ['Le montant pour conjoint et certains crédits provinciaux dépendent de la vie commune et du soutien mutuel.', 'Répondez selon votre situation actuelle; une courte séparation pour le travail ou la santé compte encore comme vie commune.', 'Alex et son conjoint vivent ensemble et mettent l’argent en commun : Alex répond oui.'],
   'family.livesAlone': ['Vivre seul ajoute un crédit du Québec soumis au même critère de revenu que le montant pour âge.', 'Répondez pour toute l’année; un colocataire ou un enfant adulte à la maison veut dire non, un enfant mineur seul avec vous compte encore.', 'Alex, 68 ans, vit seul en condo : Alex répond oui.'],
   'family.qcDrug': ['Le Québec ajoute une prime d’assurance médicaments à l’impôt des personnes au régime public de la RAMQ; un régime collectif privé ou une exemption vérifiée ne paie rien.', 'Consultez votre brochure d’avantages ou votre régime d’employeur; à 65 ans, la plupart passent à la RAMQ sauf s’ils gardent un régime collectif.', 'Alex garde le régime collectif d’un ancien employeur (privé) et son conjoint est à la RAMQ (public).'],
@@ -239,6 +251,7 @@ Object.assign(fr, {
 })
 
 const languages: Record<GuidanceLanguage, Record<string, Copy>> = { en, fr, zh }
+
 
 export function guidanceForPage(pageId: string, language: string): PageGuidance {
   const lang: GuidanceLanguage = language.startsWith('zh') ? 'zh' : language.startsWith('fr') ? 'fr' : 'en'

@@ -29,6 +29,19 @@ import { AccountOwnershipChecklist, LivesAloneQuestion, PropertyOwnershipCheckli
 import { EarnedIncomeQuestion, RegisteredTypeQuestion, RrifDetailsQuestion } from './AccountFacts'
 import { FhsaRoomQuestion, PensionSplitQuestion, RrspRoomQuestion, SavingsRoomHint, SpousalHistoryQuestion, TaxDetailsIntro, TfsaRoomQuestion } from './TaxDetails'
 
+import { GuidedPostFireChoice, GuidedPostFireItems } from './PostFire'
+
+import { nominalFactor } from '../../engine/capitalGains'
+
+function FixedNominalHelp() {
+  const { t } = useTranslation()
+  const cad = useCad()
+  const inflation = useStore(state => state.inputs.inflation ?? .021)
+  const baseYear = useStore(state => state.canonical?.baseYear ?? new Date().getFullYear())
+  const openGlossary = useGlossary(state => state.open)
+  return <><h3>{t('glossary.fixednominal.title')}</h3><p>{t('glossary.fixednominal.body', { year: 2065, amount: cad(6000 / nominalFactor(inflation, Math.max(0, 2065 - baseYear))) })}</p><Button variant="link" onClick={() => openGlossary('fixednominal')}>{t('glossary.fixednominal.title')}</Button></>
+}
+
 const PROVINCES: Province[] = ['ON', 'QC', 'BC', 'AB', 'MB', 'SK', 'NS', 'NB', 'PE', 'NL', 'YT', 'NT', 'NU']
 
 function QuestionHelp({ guidanceKey }: { guidanceKey: string }) {
@@ -41,6 +54,7 @@ function QuestionHelp({ guidanceKey }: { guidanceKey: string }) {
     <p><strong>{t('questionnaire.findLabel')}</strong> {guidance.find}</p>
     <Callout as="p" variant="example" className="question-example"><strong>{t('questionnaire.exampleLabel')}</strong> {guidance.example}</Callout>
     {content && <FieldContentFacts content={content} />}
+    {guidanceKey.includes('.postFire') && <FixedNominalHelp />}
   </Disclosure>
 }
 
@@ -52,7 +66,8 @@ export function QuestionHelpRail({ guidanceKey }: { guidanceKey: string }) {
   return <aside className="question-help-rail" aria-label={t('questionnaire.helpTitle')}>
     <h3>{t('ui.whyWeAsk')}</h3><p>{guidance.why}</p>
     <h3>{t('ui.whereToLook')}</h3><p>{guidance.find}</p>
-    <Button variant="link" onClick={() => openGlossary('fire')}>{t('ui.terms')}</Button>
+    {guidanceKey.includes('.postFire') && <FixedNominalHelp />}
+    <Button style={{ display: 'block' }} variant="link" onClick={() => openGlossary('fire')}>{t('ui.terms')}</Button>
   </aside>
 }
 
@@ -93,7 +108,7 @@ function FactNumber(props: { field: string; label: string; value: number; onValu
   </Field>
 }
 
-function ChoiceGroup(props: { id: string; value?: string; label?: string; options: Array<{ value: string; label: string; detail?: string }>; onChange: (value: string) => void }) {
+export function ChoiceGroup(props: { id: string; value?: string; label?: string; options: Array<{ value: string; label: string; detail?: string }>; onChange: (value: string) => void }) {
   return <div className="choice-group" role="radiogroup" aria-label={props.label}>
     {props.options.map((option) => <ChoiceCard key={option.value} className={props.value === option.value ? 'selected' : ''}>
       <input type="radio" name={props.id} value={option.value} checked={props.value === option.value} onChange={() => props.onChange(option.value)} />
@@ -749,6 +764,14 @@ export function QuestionPage({ definition, categoryProgress }: { definition: Que
         }))} onChange={(value) => { setQuestionAnswer(definition.id, value); set({ strategy: value as Strategy }); markAnswers(['strategy'], 'confirmed') }} />
         <p className="strategy-source">{t('questionnaire.strategySourceLabel')} <a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans/making-withdrawals.html" target="_blank" rel="noopener noreferrer">{t('questionnaire.strategySourceRrsp')}</a> · <a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/tax-free-savings-account/what.html" target="_blank" rel="noopener noreferrer">{t('questionnaire.strategySourceTfsa')}</a> · <a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/tax-return/completing-a-tax-return/personal-income/line-12700-capital-gains/calculating-reporting-your-capital-gains-losses.html" target="_blank" rel="noopener noreferrer">{t('questionnaire.strategySourceCapital')}</a> · <a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/registered-retirement-income-fund-rrif/receiving-income-a-rrif.html" target="_blank" rel="noopener noreferrer">{t('questionnaire.strategySourceRrif')}</a> · <a href="https://www.canada.ca/en/services/benefits/publicpensions/old-age-security/recovery-tax.html" target="_blank" rel="noopener noreferrer">{t('questionnaire.strategySourceOas')}</a></p>
       </div>
+      break
+    case 'income.postFire':
+    case 'spending.postFire':
+      control = <GuidedPostFireChoice kind={definition.id.startsWith('income') ? 'income' : 'expense'} />
+      break
+    case 'income.postFire.items':
+    case 'spending.postFire.items':
+      control = <GuidedPostFireItems key={`${definition.id}:${useStore.getState().planEpoch}`} kind={definition.id.startsWith('income') ? 'income' : 'expense'} />
       break
     default:
       control = <p>{t('questionnaire.notApplicable')}</p>

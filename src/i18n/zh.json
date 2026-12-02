@@ -608,6 +608,10 @@
     "bridgebenefit": {
       "title": "过桥金（Bridge benefit）",
       "body": "许多 DB 养老金从起领起付到 65 岁止的临时补贴，大致代替你还领不到的 CPP/OAS。无论你的 CPP 实际几岁开领，它都在 65 岁停发——要为收入台阶式下降做好准备。注意与\"桥接期\"（FIRE 到政府福利之间的年份）是两回事。"
+    },
+    "fixednominal": {
+      "title": "名义金额固定",
+      "body": "合同每次支付相同的金额，未来购买力会随通胀降低。按当前通胀设置，{{year}} 年的 CA$6,000 约值今天的 {{amount}}。"
     }
   },
   "targetReachedEarly": "能达标：最早 {{age}} 岁就能攒到 {{target}}；到 {{fireAge}} 岁（FIRE）时约有 {{amount}}。",
@@ -1356,6 +1360,18 @@
       },
       "family_livesAlone": {
         "question": "你全年独居吗？"
+      },
+      "spending_postFire": {
+        "question": "FIRE 之后，除了每年的生活费，还有固定的额外支出吗？"
+      },
+      "spending_postFire_items": {
+        "question": "列出 FIRE 之后每年生活费以外的支出"
+      },
+      "income_postFire": {
+        "question": "FIRE 之后，除了 CPP、OAS 和养老金，还有固定的额外收入吗？"
+      },
+      "income_postFire_items": {
+        "question": "列出 FIRE 之后每一笔额外收入"
       }
     },
     "ownership": {
@@ -1525,7 +1541,11 @@
       "tax_spousalHistory": "配偶 RRSP 历史",
       "account_tfsa_balance_couple": "双方 TFSA 总余额",
       "account_rrsp_balance_couple": "双方 RRSP 总余额",
-      "account_nonReg_balance_couple": "双方非注册账户总余额"
+      "account_nonReg_balance_couple": "双方非注册账户总余额",
+      "spending_postFire": "FIRE 后额外支出",
+      "spending_postFire_items": "额外支出明细",
+      "income_postFire": "FIRE 后额外收入",
+      "income_postFire_items": "额外收入明细"
     }
   },
   "noFeasibleCandidate": "没有有效且资金充足的候选。请查看下方失败原因及资金缺口；目前没有可应用的推荐。",
@@ -2047,10 +2067,13 @@
       "summary": "支出数值为每年生活费，FIRE 后额外支出在其基础上另加。投影计算已包含额外收入和支出。"
     },
     "income": {
-      "title": "FIRE 后额外收入"
+      "title": "FIRE 后额外收入",
+      "itemsIntro": "保险生存金、年金、租金都可以。金额照合同或实际收到的写，每条只算一个人。CPP、OAS 和雇主养老金已经问过，不要重复填。"
     },
     "expense": {
-      "title": "FIRE 后额外支出"
+      "title": "FIRE 后额外支出",
+      "itemsIntro": "填写每笔固定支出和支付年龄。每条只算一个人。",
+      "callout": "这些钱加在每年 {{living}} 的生活费之上，从投资账户多取出来，多出的税也会算进去。FIRE 之前交的保费请算在每年储蓄里，这里不用填。"
     },
     "default": {
       "income": "额外收入 {{n}}",
@@ -2109,7 +2132,15 @@
     "edit": "编辑",
     "editItem": "编辑 {{name}}",
     "confirmRemove": "要从计划中删除这笔已保存的收支吗？",
-    "summaryRecorded": "每年 {{amount}} · 已填写年龄：{{ages}}"
+    "summaryRecorded": "每年 {{amount}} · 已填写年龄：{{ages}}",
+    "recorded": "计划中保留了 {{count}} 笔已录入条目。",
+    "review": {
+      "summary": "{{count}} 笔 · 合计 {{total}}（今天的钱）",
+      "taxable": " · {{count}} 笔计税",
+      "peak": " · 最多一年 {{age}} 岁",
+      "clock": "已录入 {{count}} 笔 · 请修正年龄后查看合计"
+    },
+    "unsure": "还不确定"
   },
   "valPostFireBeforeFire_self": "{{age}} 岁早于 FIRE 那年（本人 {{fireAge}} 岁）。FIRE 后额外收支只能从 FIRE 那年开始。",
   "valPostFireAfterHorizon_self": "{{age}} 岁晚于计划的最后一年（本人 {{maxAge}} 岁）。",

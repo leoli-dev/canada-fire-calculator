@@ -1,5 +1,24 @@
 import type { Inputs, ProjectionResult } from './engine'
 import type { AnswerMeta } from './store'
+import { preparePostFire, validatePostFireCashFlows } from './engine/postFireCashFlows'
+
+/** Each actual occurrence uses the projection's real-value factor and owner clock. */
+export function postFireReviewSummary(inputs: Inputs) {
+  const invalidClocks = validatePostFireCashFlows(inputs).filter(issue => issue.severity === 'error' && issue.key === 'valPostFireClock')
+  const clocksResolved = <T extends { owner: 'self' | 'partner' }>(items: T[]): T[] => items.filter(item =>
+    !invalidClocks.some(issue => issue.field !== 'partner.currentAge' || item.owner === 'partner'))
+  const valid = { ...inputs, postFireIncomes: clocksResolved(inputs.postFireIncomes ?? []), postFireExpenses: clocksResolved(inputs.postFireExpenses ?? []) }
+  const prepared = preparePostFire(valid)
+  let incomeReal = 0, expenseReal = 0, peakExpense = 0, peakAge: number | null = null
+  for (let t = 0; t <= Math.min(120, inputs.lifeExpectancy - inputs.currentAge); t++) {
+    const year = prepared.at(t)
+    if (Number.isFinite(year.incomeCash)) incomeReal += year.incomeCash
+    if (Number.isFinite(year.expense)) expenseReal += year.expense
+    // Earliest household age wins an exact tie; zero/empty data has no peak.
+    if (Number.isFinite(year.expense) && year.expense > peakExpense) { peakExpense = year.expense; peakAge = inputs.currentAge + t }
+  }
+  return { incomeReal, expenseReal, peakAge, taxableCount: valid.postFireIncomes.filter(item => item.taxable).length }
+}
 
 export const GUIDED_REQUIRED_FIELDS = [
   'goal', 'currentAge', 'fireAge', 'lifeExpectancy', 'province', 'household',

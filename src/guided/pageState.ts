@@ -44,6 +44,10 @@ function answerIsUsable(meta: AnswerMeta | undefined): boolean {
  * than defaulted.
  */
 export function pageIsComplete(definition: QuestionDefinition, state: PageState): boolean {
+  if (definition.id.includes('.postFire')) {
+    const field = definition.id.startsWith('income') ? 'postFireIncomes' : 'postFireExpenses'
+    return answerIsUsable(state.answerMeta[field])
+  }
   if (definition.id === 'time.work' && state.questionAnswers['time.work.target'] === 'yes') {
     return answerIsUsable(state.answerMeta.fireAge) &&
       answerIsUsable(state.answerMeta.fireTargetAssets) &&

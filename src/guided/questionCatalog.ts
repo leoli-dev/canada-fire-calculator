@@ -110,6 +110,9 @@ export const QUESTION_CATALOG: readonly QuestionDefinition[] = [
   // the sum it applies instead of asking for a total first.
   page('spending.total', 'spending', ['retirementSpending'], ['retirementSpending']),
 
+  page('spending.postFire', 'spending', ['postFireExpenses'], ['postFireExpenses'], { optional: true }),
+  page('spending.postFire.items', 'spending', ['postFireExpenseItems'], ['postFireExpenses'], { optional: true, prerequisitePageId: 'spending.postFire', applicableWhen: (i, a) => a['spending.postFire'] === 'yes' || !!i.postFireExpenses?.length }),
+
   page('cpp.self', 'income', ['cppAmount', 'cppClaim'], ['cppAnnualAt65', 'cppStartAge']),
   page('oas.self', 'income', ['oasAmount', 'oasClaim'], ['oasAnnualAt65', 'oasStartAge']),
   page('cpp.partner', 'income', ['cppAmount', 'cppClaim'], ['partner.cppAnnualAt65', 'partner.cppStartAge'], { applicableWhen: (i) => !!i.partner }),
@@ -120,6 +123,9 @@ export const QUESTION_CATALOG: readonly QuestionDefinition[] = [
   page('pension.partner', 'income', ['pensionKind'], ['partner.pension'], { applicableWhen: (i) => !!i.partner }),
   page('pension.partner.details', 'income', ['pensionAmount', 'pensionStart'], ['partner.pension.annualAmount', 'partner.pension.startAge'], { applicableWhen: (i) => !!i.partner?.pension, prerequisitePageId: 'pension.partner' }),
   page('pension.partner.indexing', 'income', ['pensionIndexing', 'pensionBridge'], ['partner.pension.indexation', 'partner.pension.bridgeAnnual'], { applicableWhen: (i) => !!i.partner?.pension, prerequisitePageId: 'pension.partner' }),
+
+  page('income.postFire', 'income', ['postFireIncomes'], ['postFireIncomes'], { optional: true }),
+  page('income.postFire.items', 'income', ['postFireIncomeItems'], ['postFireIncomes'], { optional: true, prerequisitePageId: 'income.postFire', applicableWhen: (i, a) => a['income.postFire'] === 'yes' || !!i.postFireIncomes?.length }),
 
   page('intent.legacy', 'preferences', ['legacyPreference'], [], { estimatePolicy: 'none' }),
   page('intent.spending', 'preferences', ['spendingPreference'], ['goal'], { estimatePolicy: 'none' }),
@@ -160,6 +166,7 @@ export function questionShortKey(definition: QuestionDefinition, inputs: Inputs)
 }
 
 export function questionForField(field: string): QuestionDefinition | undefined {
+  if (/^postFire(Incomes|Expenses)(\.|$)/.test(field)) return pageById(field.startsWith('postFireIncomes') ? 'income.postFire.items' : 'spending.postFire.items')
   return QUESTION_CATALOG.find((definition) => definition.fieldBindings.some(
     (binding) => field === binding || field.startsWith(`${binding}.`) || binding.startsWith(`${field}.`),
   ))

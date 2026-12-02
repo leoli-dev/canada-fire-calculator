@@ -9,6 +9,7 @@ import { assertCanonicalPlan, assertLegacyInputs } from './engine/modelValidatio
 import { allocatePostFireId, createPostFireExpense, createPostFireIncome, POST_FIRE_LIMITS, postFireCopyDifferences } from './engine/postFireCashFlows'
 import { applyBenefitAnswerMeta, changeAccountPresence, changeIntent, editField, reconcileDirectFields, setBudgetChoice as applyBudgetChoice, writtenBenefitFields, type BudgetChoice, type RewrittenBenefitField } from './forms/planCommands'
 import type { SharedFieldId } from './forms/fieldRegistry'
+import { postFireField, postFirePage, postFireStatus, prunePostFireDrafts, type PostFireKind } from './guided/postFire'
 import { answersForPartnerCreation } from './forms/partnerAnswerMeta'
 
 export const DEFAULT_PARTNER: Partner = {
@@ -174,6 +175,7 @@ interface Store {
   worksheet: Record<string, number>
   scenarioA: Inputs | null
   set: (patch: Partial<Inputs>) => void
+  editGuidedPostFire: (kind: PostFireKind, items: NonNullable<Inputs['postFireIncomes']> | NonNullable<Inputs['postFireExpenses']>, choice?: 'yes' | 'no' | 'unknown', mode?: 'edit' | 'choice') => void
   addPostFireItem: (kind: 'income' | 'expense', name: string) => string | null
   editSharedField: (field: SharedFieldId, raw: string, unit?: 'canonical' | 'monthly', origin?: AnswerOrigin) => void
   setBudgetChoice: (choice: BudgetChoice) => void
@@ -318,6 +320,7 @@ function reconcileLegacyInputs(state: Store, inputs: Inputs) {
   const canonical = refreshCanonicalFromLegacy(state.canonical, inputs)
   return {
     inputs: canonical.legacyProjection,
+    draftByField: prunePostFireDrafts(state.draftByField, canonical.legacyProjection),
     canonical,
     inputRevision: state.inputRevision + 1,
     resultRevision: null,
@@ -421,6 +424,16 @@ export const useStore = create<Store>()(
       mixPresets: { tfsa: 'allStocks', rrsp: 'allStocks', nonReg: 'allStocks' },
       worksheet: DEFAULT_WORKSHEET,
       scenarioA: null,
+      editGuidedPostFire: (kind, items, choice = 'yes', mode = 'edit') => set(s => {
+        const field = postFireField(kind)
+        const inputs = { ...s.inputs, [field]: items }
+        const status = choice === 'no' ? 'notApplicable' : choice === 'unknown' || Object.keys(s.draftByField).some(key => key.startsWith(`${field}.`)) ? 'unknown' : postFireStatus(inputs, kind, { status: mode === 'choice' ? 'estimated' : 'confirmed', origin: 'user', updatedAt: '' })
+        return { ...reconcileLegacyInputs(s, inputs),
+          ...(choice === 'no' ? { draftByField: Object.fromEntries(Object.entries(s.draftByField).filter(([key]) => !key.startsWith(`${field}.`))) } : {}),
+          questionAnswers: { ...s.questionAnswers, [postFirePage(kind)]: choice },
+          answerMeta: { ...s.answerMeta, [field]: { status, origin: 'user', updatedAt: new Date().toISOString() } },
+        }
+      }),
       addPostFireItem: (kind, name) => {
         trackOnce('adjust_inputs')
         let id: string | null = null
@@ -433,7 +446,7 @@ export const useStore = create<Store>()(
           const allocated = allocatePostFireId(kind === 'income' ? 'pfi' : 'pfe', s.inputs, reserved)
           id = allocated
           const item = kind === 'income' ? createPostFireIncome(s.inputs, name, id) : createPostFireExpense(s.inputs, name, id)
-          return { ...reconcileLegacyInputs(s, { ...s.inputs, [field]: [...items, item] }), postFireReservedIds: [...new Set([...reserved, id])] }
+          return { ...reconcileLegacyInputs(s, { ...s.inputs, [field]: [...items, item] }), postFireReservedIds: [...new Set([...reserved, id])], questionAnswers: { ...s.questionAnswers, [postFirePage(kind)]: 'yes' } }
         })
         return id
       },
@@ -461,8 +474,8 @@ export const useStore = create<Store>()(
           return {
             ...reconciled,
             postFireReservedIds: reservePostFireIds(s.postFireReservedIds, s.inputs, reconciled.inputs, s.scenarioA),
-            draftByField: shared.draftByField,
-            questionAnswers: shared.questionAnswers ?? s.questionAnswers,
+            draftByField: prunePostFireDrafts(shared.draftByField, reconciled.inputs),
+            questionAnswers: { ...(shared.questionAnswers ?? s.questionAnswers), ...(patch.postFireIncomes?.length ? { [postFirePage('income')]: 'yes' } : {}), ...(patch.postFireExpenses?.length ? { [postFirePage('expense')]: 'yes' } : {}) },
             answerMeta: (ownerChanged || householdChanged) && ownerAnswer
               ? { ...answerMeta, 'lockedRetirement.owner': { ...ownerAnswer, status: 'unknown' as const, updatedAt: new Date().toISOString() } }
               : answerMeta,
@@ -679,7 +692,7 @@ export const useStore = create<Store>()(
           postFireReservedIds: reservePostFireIds([...current.postFireReservedIds, ...(Array.isArray(p.postFireReservedIds) ? p.postFireReservedIds.filter(id => typeof id === 'string') : [])], current.inputs, p.inputs as Inputs, p.scenarioA, p.canonical?.legacyProjection, p.scenarioACanonical?.legacyProjection),
           canonical: p.canonical ?? null,
           scenarioACanonical: p.scenarioACanonical ?? null,
-          draftByField: p.draftByField ?? {},
+          draftByField: prunePostFireDrafts(p.draftByField ?? {}, upgrade(p.inputs) ?? DEFAULT_INPUTS),
           inputs: upgrade(p.inputs) ?? DEFAULT_INPUTS,
           scenarioA: upgrade(p.scenarioA as LegacyInputs | null),
           worksheet: { ...DEFAULT_WORKSHEET, ...(p.worksheet ?? {}) },

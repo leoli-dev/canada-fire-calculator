@@ -608,6 +608,10 @@
     "bridgebenefit": {
       "title": "Prestation de raccordement",
       "body": "Un supplément temporaire que versent bien des régimes PD de l'âge de début de la rente jusqu'à 65 ans, en remplacement approximatif du RPC/SV que vous ne pouvez pas encore toucher. Elle cesse à 65 ans quel que soit le début réel de votre RPC — prévoyez la baisse de revenu. À ne pas confondre avec la période-pont (les années entre FIRE et les prestations gouvernementales)."
+    },
+    "fixednominal": {
+      "title": "Montant nominal fixe",
+      "body": "Le contrat verse le même montant à chaque fois. L’inflation réduit son pouvoir d’achat. Selon votre hypothèse d’inflation, 6 000 $ CA en {{year}} valent environ {{amount}} en dollars d’aujourd’hui."
     }
   },
   "targetReachedEarly": "En bonne voie : la cible de {{target}} est atteinte dès {{age}} ans; à {{fireAge}} ans (FIRE) vous détenez environ {{amount}}.",
@@ -1356,6 +1360,18 @@
       },
       "family_livesAlone": {
         "question": "Avez-vous vécu seul toute l’année?"
+      },
+      "spending_postFire": {
+        "question": "Après FIRE, prévoyez-vous des dépenses fixes en plus du coût de la vie annuel?"
+      },
+      "spending_postFire_items": {
+        "question": "Indiquez chaque dépense après FIRE hors coût de la vie"
+      },
+      "income_postFire": {
+        "question": "Après FIRE, prévoyez-vous un revenu fixe en plus du RPC, de la SV et des rentes?"
+      },
+      "income_postFire_items": {
+        "question": "Indiquez chaque revenu supplémentaire après FIRE"
       }
     },
     "ownership": {
@@ -1525,7 +1541,11 @@
       "tax_spousalHistory": "Historique du REER de conjoint",
       "account_tfsa_balance_couple": "Solde CELI du couple",
       "account_rrsp_balance_couple": "Solde REER du couple",
-      "account_nonReg_balance_couple": "Solde non enregistré du couple"
+      "account_nonReg_balance_couple": "Solde non enregistré du couple",
+      "spending_postFire": "Dépenses après FIRE",
+      "spending_postFire_items": "Détail des dépenses",
+      "income_postFire": "Revenus après FIRE",
+      "income_postFire_items": "Détail des revenus"
     }
   },
   "noFeasibleCandidate": "Aucune option valide et financée. Examinez les échecs et les manques éventuels ci-dessous; aucune recommandation ne peut être appliquée.",
@@ -2047,10 +2067,13 @@
       "summary": "Le montant des dépenses correspond au coût de la vie annuel. Les dépenses après FIRE s’y ajoutent. La projection inclut les revenus et dépenses supplémentaires."
     },
     "income": {
-      "title": "Revenus supplémentaires après FIRE"
+      "title": "Revenus supplémentaires après FIRE",
+      "itemsIntro": "Prestations de survie, rentes et loyers comptent. Entrez le montant du contrat ou celui reçu. Chaque élément appartient à une personne. Le RPC, la SV et les rentes d’employeur sont déjà demandés."
     },
     "expense": {
-      "title": "Dépenses supplémentaires après FIRE"
+      "title": "Dépenses supplémentaires après FIRE",
+      "itemsIntro": "Indiquez chaque paiement fixe et les âges où vous le payez. Chaque élément appartient à une personne.",
+      "callout": "Ces montants s’ajoutent à votre coût de la vie de {{living}} par an. Le plan retire davantage de vos comptes et compte l’impôt supplémentaire. Les primes payées avant FIRE vont dans votre épargne annuelle."
     },
     "default": {
       "income": "Revenu supplémentaire {{n}}",
@@ -2109,7 +2132,15 @@
     "edit": "Modifier",
     "editItem": "Modifier {{name}}",
     "confirmRemove": "Supprimer cet élément enregistré du plan?",
-    "summaryRecorded": "{{amount}} par année · âges saisis : {{ages}}"
+    "summaryRecorded": "{{amount}} par année · âges saisis : {{ages}}",
+    "recorded": "{{count}} éléments enregistrés restent dans votre plan.",
+    "review": {
+      "summary": "{{count}} éléments · Total {{total}} (dollars d’aujourd’hui)",
+      "taxable": " · {{count}} imposables",
+      "peak": " · Maximum à {{age}} ans",
+      "clock": "{{count}} éléments enregistrés · Corrigez les âges pour calculer le total"
+    },
+    "unsure": "Pas encore sûr"
   },
   "valPostFireBeforeFire_self": "L’âge {{age}} précède votre âge à l’année FIRE ({{fireAge}} ans).",
   "valPostFireAfterHorizon_self": "L’âge {{age}} dépasse votre âge à la dernière année du plan ({{maxAge}} ans).",
