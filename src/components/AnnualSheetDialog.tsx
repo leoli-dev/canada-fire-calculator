@@ -60,6 +60,7 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
   const tableWasHidden = useRef(false)
   const pendingJump = useRef<{ year: number; rowId?: string } | null>(null)
   const [phone, setPhone] = useState(() => window.matchMedia("(max-width: 640px)").matches)
+  const tablePhone = useRef(phone)
   const [view, setView] = useState<"year" | "table">("year")
   useEffect(() => {
     const media = window.matchMedia("(max-width: 640px)")
@@ -96,11 +97,19 @@ function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSh
     const hidden = phone && view !== 'table'
     const revealing = tableWasHidden.current && !hidden
     tableWasHidden.current = hidden
+    const becomingDesktop = tablePhone.current && !phone
+    tablePhone.current = phone
+    if (becomingDesktop && selection) {
+      // The desktop inspector needs its selected row and year beside it, even
+      // when the phone Table was already visible beneath the nested Sheet.
+      jump(selection.year, selection.row.id)
+      return
+    }
     if (!revealing) return
     const port = scroller.current
     const header = yearHeaders.current.get(year)
     if (port && header) port.scrollLeft = Math.max(0, header.offsetLeft - (rowHeaders.current.values().next().value?.offsetWidth ?? 144))
-  }, [phone, view, year])
+  }, [phone, view, year, selection])
 
   useEffect(() => {
     const node = dialog.current!

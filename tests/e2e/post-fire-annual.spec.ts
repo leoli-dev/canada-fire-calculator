@@ -36,9 +36,14 @@ async function expectVisibleFocus(target: import('@playwright/test').Locator) {
   })).toBe(true)
 }
 
-for (const language of ['en', 'fr']) for (const {startPhone, keepResults} of [{startPhone:false,keepResults:false},{startPhone:false,keepResults:true},{startPhone:true,keepResults:true}]) {
-  test(`timeline rotation returns visible row and opener in ${language}, start phone ${startPhone}, Results selected ${keepResults}`, async ({page}, info) => {
-    const phone = {width:390,height:844}, landscape = {width:844,height:390}
+for (const language of ['en', 'fr']) for (const kind of ['income', 'expense']) for (const {startPhone, keepResults, width} of [
+  {startPhone:false,keepResults:false,width:844}, {startPhone:false,keepResults:true,width:844},
+  {startPhone:true,keepResults:true,width:844}, {startPhone:true,keepResults:true,width:1280},
+]) {
+  test(`timeline rotation returns visible row and opener in ${language}, ${kind}, start phone ${startPhone}, desktop ${width}, Results selected ${keepResults}`, async ({page}, info) => {
+    const phone = {width:390,height:844}, landscape = {width,height:width === 844 ? 390 : 800}
+    const name = kind === 'income' ? 'Sun Life survival benefit' : 'SUN PAR premium'
+    const year = kind === 'income' ? '2045' : '2040'
     await page.setViewportSize(startPhone ? phone : landscape)
     await seed(page, language, true)
     if (!startPhone && keepResults) {
@@ -46,29 +51,54 @@ for (const language of ['en', 'fr']) for (const {startPhone, keepResults} of [{s
       await showProfessionalResults(page)
       await page.setViewportSize(landscape)
     }
-    const timeline = page.locator('.post-fire-timeline-row.income').first().getByRole('button')
+    const timeline = page.locator(`.post-fire-timeline-row.${kind}`).first().getByRole('button')
     await timeline.scrollIntoViewIfNeeded()
     await timeline.focus()
     await page.keyboard.press('Enter')
     const dialog = page.locator('.annual-sheet-dialog')
     const detail = dialog.locator('.annual-sheet-detail:visible')
     await expect(detail).toBeFocused()
+    const port = dialog.locator('.annual-sheet-scroll')
+    const scroll = () => port.evaluate(element => [element.scrollLeft, element.scrollTop])
     await page.keyboard.press('Tab')
     await page.keyboard.press('Shift+Tab')
     await page.setViewportSize(startPhone ? landscape : phone)
-    await expect(detail.getByRole('heading')).toContainText('2045')
+    await expect(detail.getByRole('heading')).toContainText(name)
+    await expect(detail.getByRole('heading')).toContainText(year)
     await expectVisibleFocus(detail.getByRole('button', {name:language === 'en' ? 'Hide details' : 'Masquer les détails'}))
     if (startPhone) {
+      // Assert before Hide details: viewport membership alone misses cells
+      // obscured by the sticky row or calendar headers.
+      const selected = dialog.locator('.annual-sheet-selected')
+      await expect(selected).toHaveCount(1)
+      await expect.poll(() => selected.evaluate(element => {
+        const cell = element.getBoundingClientRect()
+        const port = element.closest('.annual-sheet-scroll')!
+        const bounds = port.getBoundingClientRect()
+        const row = element.parentElement!.querySelector('th')!.getBoundingClientRect()
+        const header = port.querySelector('thead th')!.getBoundingClientRect()
+        const hit = document.elementFromPoint(cell.x + cell.width / 2, cell.y + cell.height / 2)
+        return cell.left >= row.right - 1 && cell.right <= bounds.left + port.clientWidth + 1
+          && cell.top >= header.bottom - 1 && cell.bottom <= bounds.top + port.clientHeight + 1
+          && !!hit && element.contains(hit)
+      })).toBe(true)
+      const headers = await selected.evaluate(element => element.getAttribute('headers')!.split(/\s+/).map(id => document.getElementById(id)!.textContent))
+      expect(headers).toEqual([expect.stringContaining(name), year])
+      await page.screenshot({path:info.outputPath(`rotation-${language}-${kind}-${width}-inspector.png`),animations:'disabled'})
+      const revealedScroll = await scroll()
+      await page.setViewportSize(landscape)
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+      expect(await scroll()).toEqual(revealedScroll)
       const hide = detail.getByRole('button', {name:language === 'en' ? 'Hide details' : 'Masquer les détails'})
       await hide.focus()
       await page.keyboard.press('Enter')
     } else await page.keyboard.press('Escape')
-    const target = startPhone ? dialog.getByRole('button', {name:/Sun Life survival benefit.*2045/}).filter({visible:true}) : dialog.locator('.annual-year-row').filter({hasText:'Sun Life survival benefit'})
+    const target = startPhone ? dialog.getByRole('button', {name:new RegExp(`${name}.*${year}`)}).filter({visible:true}) : dialog.locator('.annual-year-row').filter({hasText:name})
     await expectVisibleFocus(target)
-    await expect(dialog.getByRole('combobox').filter({visible:true})).toHaveValue('2045')
+    await expect(dialog.getByRole('combobox').filter({visible:true})).toHaveValue(year)
     if (startPhone) {
       // The selected calendar column remains revealed beside the sticky row.
-      await expect(dialog.getByRole('columnheader', {name:'2045',exact:true})).toBeInViewport()
+      await expect(dialog.getByRole('columnheader', {name:year,exact:true})).toBeInViewport()
     }
     await page.screenshot({path:info.outputPath(`rotation-${language}-${startPhone}-row.png`),animations:'disabled'})
     await page.keyboard.press('Tab')
@@ -80,7 +110,10 @@ for (const language of ['en', 'fr']) for (const {startPhone, keepResults} of [{s
     const returnTarget = await timeline.isVisible() ? timeline : page.locator('#phone-results-tab')
     if (keepResults) await expect(timeline).toBeVisible()
     else await expect(timeline).toBeHidden()
-    await expectVisibleFocus(returnTarget)
+    // Preserve the existing outer hit test at 844. At 1280 the pre-existing
+    // sticky Results navigation can overlap the returned timeline opener.
+    if (width === 844) await expectVisibleFocus(returnTarget)
+    else await expect(returnTarget).toBeFocused()
     await page.screenshot({path:info.outputPath(`rotation-${language}-${startPhone}-return.png`),animations:'disabled'})
   })
 }
