@@ -40,7 +40,7 @@ test('editing the partner clock cannot silently remove a saved obligation', asyn
   await expect(page.locator('#results-income .recharts-wrapper')).toBeVisible()
 })
 
-test('the app renders reconciled charts and retains the detailed annual admission guard', async ({ page }) => {
+test('the app renders reconciled charts and admits the detailed annual sheet', async ({ page }) => {
   await seed(page)
   await showProfessionalResults(page)
   await expect(page.locator('.summary')).toBeVisible()
@@ -48,9 +48,9 @@ test('the app renders reconciled charts and retains the detailed annual admissio
   await expect(page.locator('#results-income .recharts-wrapper')).toBeVisible()
   await expect(page.getByTestId('post-fire-pending-tax')).toHaveCount(0)
   await expect(page.locator('#results-tax .recharts-wrapper')).toBeVisible()
-  await expect(page.getByTestId('post-fire-pending-annual').first()).toBeVisible()
+  await expect(page.getByTestId('post-fire-pending-annual')).toHaveCount(0)
   await expect(page.locator('#results-balances .recharts-wrapper')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Annual financial details', includeHidden: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Annual financial details', includeHidden: true }).first()).toBeAttached()
   await expect(page.locator('.year-table')).toHaveCount(1)
   await page.evaluate(async () => {
     const { useStore } = await import('/src/store.ts')

@@ -6,7 +6,7 @@ import { postFireTimeline } from '../postFireResults'
 import { Button } from '../ui'
 import './PostFireCashFlowsCard.css'
 
-/** E can pass this destination to its annual-sheet open/jump action once admitted. */
+/** Stable annual destination uses item kind plus ID. */
 export interface PostFireAnnualDestination { year: number; rowId: string }
 export function PostFireCashFlowsCard({ result, inputs, onOpenAnnual }: {
   result: ProjectionResult; inputs: Inputs; onOpenAnnual?: (destination: PostFireAnnualDestination) => void
@@ -68,7 +68,6 @@ export function PostFireCashFlowsCard({ result, inputs, onOpenAnnual }: {
       <div><dt>{t('postFire.card.peak')}</dt><dd>{peak ? t('postFire.card.peakValue', { age: peak.age, amount: cad(peak.postFireExpense) }) : '—'}</dd></div>
     </dl>
     <p className="hint">{t('postFire.card.basis')}</p>
-    {!onOpenAnnual && <p className="hint">{t('postFire.card.annualPending')}</p>}
     <div className="sr-only"><table><caption>{t('postFire.card.title')}</caption><thead><tr>{['name', 'type', 'owner', 'ages', 'countColumn', 'nominal', 'real'].map(key => <th key={key} scope="col">{t(`postFire.card.${key}`)}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={`${row.kind}.${row.item.id}`}><th scope="row">{row.item.name}</th><td>{t(`postFire.${row.kind}.title`)}</td><td>{owner(row.item.owner)}</td><td>{row.occurrences.map(value => value.age + (row.item.owner === 'partner' && inputs.partner ? inputs.partner.currentAge - inputs.currentAge : 0)).join(', ')}</td><td>{row.occurrences.length}</td><td>{cad(row.nominal)}</td><td>{cad(row.real)}</td></tr>)}</tbody>
     </table></div>

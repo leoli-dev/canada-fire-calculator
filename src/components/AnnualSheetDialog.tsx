@@ -2,7 +2,7 @@ import { Button, Field, Segmented, Sheet, StatusChip } from '../ui'
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { useCad } from '../format'
+import { useCad, useCadDetail } from '../format'
 import { annualSheetCellStatus, annualSheetDisplayValue, annualSheetText, type AnnualSheetCell, type AnnualSheetModel, type AnnualSheetRow, type AnnualSheetUnit } from '../annualSheet'
 import { annualSheetCopy } from './annualSheetCopy'
 import './AnnualSheetDialog.css'
@@ -11,6 +11,7 @@ export interface AnnualSheetDialogProps {
   open: boolean
   model: AnnualSheetModel
   moneyMode: 'real' | 'nominal'
+  destination?: { year: number; rowId: string }
   onClose: () => void
 }
 
@@ -20,7 +21,7 @@ export function AnnualSheetDialog(props: AnnualSheetDialogProps) {
   return props.open ? <AnnualSheetSession key={`${props.model.scenarioId}:${props.model.revision}`} {...props} /> : null
 }
 
-function AnnualSheetSession({ model, moneyMode, onClose }: AnnualSheetDialogProps) {
+function AnnualSheetSession({ model, moneyMode, onClose, destination }: AnnualSheetDialogProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage || i18n.language
   const copy = annualSheetCopy[language.startsWith('fr') ? 'fr' : language.startsWith('zh') ? 'zh' : 'en']
@@ -28,6 +29,7 @@ function AnnualSheetSession({ model, moneyMode, onClose }: AnnualSheetDialogProp
   const hasEstimates = (rows: AnnualSheetRow[]): boolean => rows.some(row =>
     Object.values(row.cells ?? {}).some(cell => cell.status === 'estimated') || (row.children && hasEstimates(row.children)))
   const cad = useCad()
+  const detailCad = useCadDetail()
   const fullCad = useCad(2)
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -40,6 +42,7 @@ function AnnualSheetSession({ model, moneyMode, onClose }: AnnualSheetDialogProp
   const yearList = useRef<HTMLDivElement>(null)
   const yearRows = useRef(new Map<string, HTMLElement>())
   const tableWasHidden = useRef(false)
+  const pendingJump = useRef<{ year: number; rowId?: string } | null>(null)
   const [phone, setPhone] = useState(() => window.matchMedia("(max-width: 640px)").matches)
   const [view, setView] = useState<"year" | "table">("year")
   useEffect(() => {
@@ -97,13 +100,14 @@ function AnnualSheetSession({ model, moneyMode, onClose }: AnnualSheetDialogProp
     if (unit === 'CAD') return (full ? fullCad : cad)(value)
     return new Intl.NumberFormat(language, unit === 'percent' ? { style: 'percent', maximumFractionDigits: full ? 4 : 1 } : { maximumFractionDigits: full ? 8 : 2 }).format(value)
   }
-  const cellValue = (cell: AnnualSheetCell | undefined, selectedYear: number, full = false) => {
+  const cellValue = (cell: AnnualSheetCell | undefined, selectedYear: number, full = false, preserveCents = false) => {
     if (!cell) return copy['not-computed']
     const column = model.years.find(column => column.year === selectedYear)
     const value = column ? annualSheetDisplayValue(cell, column, moneyMode) : null
-    return value === null ? copy[annualSheetCellStatus(cell, column, moneyMode)] : `${cell.status === 'estimated' ? '≈ ' : ''}${format(value, cell.unit, full)}`
+    return value === null ? copy[annualSheetCellStatus(cell, column, moneyMode)] : `${cell.status === 'estimated' ? '≈ ' : ''}${preserveCents && cell.unit === 'CAD' ? detailCad(value) : format(value, cell.unit, full)}`
   }
   const jump = (target: number, rowId?: string) => {
+    pendingJump.current = { year: target, rowId }
     setYear(target)
     const port = scroller.current
     const header = yearHeaders.current.get(target)
@@ -119,14 +123,45 @@ function AnnualSheetSession({ model, moneyMode, onClose }: AnnualSheetDialogProp
       }
       const parents = path(model.rows, []) ?? []
       setCollapsed(current => new Set([...current].filter(key => !parents.includes(key))))
-      requestAnimationFrame(() => {
-        const row = rowHeaders.current.get(rowId)
-        if (row) port.scrollTop = Math.max(0, row.offsetTop - (port.querySelector('thead')?.clientHeight ?? 44))
-        const yearRow = yearRows.current.get(rowId)
-        if (yearRow && yearList.current) yearList.current.scrollTop = yearRow.offsetTop
-      })
     }
   }
+  useLayoutEffect(() => {
+    const target = pendingJump.current
+    if (!target) return
+    pendingJump.current = null
+    const port = scroller.current
+    const header = yearHeaders.current.get(target.year)
+    if (port && header) port.scrollLeft = Math.max(0, header.offsetLeft - (rowHeaders.current.values().next().value?.offsetWidth ?? 144))
+    if (!target.rowId) return
+    const row = rowHeaders.current.get(target.rowId)
+    if (port && row) port.scrollTop = Math.max(0, row.offsetTop - (port.querySelector('thead')?.clientHeight ?? 44))
+    const yearRow = yearRows.current.get(target.rowId)
+    if (yearRow && yearList.current) yearList.current.scrollTop = yearRow.offsetTop
+  }, [year, collapsed, phone, view])
+  useEffect(() => {
+    if (!destination) return
+    jump(destination.year, destination.rowId)
+    const find = (rows: AnnualSheetRow[]): AnnualSheetRow | undefined => {
+      for (const row of rows) {
+        if (row.id === destination.rowId) return row
+        const child = row.children && find(row.children)
+        if (child) return child
+      }
+    }
+    const row = find(model.rows)
+    if (row) setSelection({ row, year: destination.year })
+  }, [destination])
+  useEffect(() => {
+    if (!destination || !selection) return
+    // Initial destination selection mounts the detail panel and, on phones,
+    // its nested Sheet. Wait for that commit before focusing its contents.
+    const frame = requestAnimationFrame(() => {
+      detailTrigger.current = phone ? yearRows.current.get(selection.row.id) ?? null
+        : rowHeaders.current.get(selection.row.id)?.querySelector('.annual-sheet-inspect') ?? null
+      detail.current?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [destination, selection, phone])
   const inspect = (row: AnnualSheetRow, selectedYear: number, trigger: HTMLElement) => {
     // Pointer cells are deliberately outside the Tab order. Return to the
     // equivalent native row button, which remains focusable inside the modal.
@@ -152,7 +187,7 @@ function AnnualSheetSession({ model, moneyMode, onClose }: AnnualSheetDialogProp
           </div>
         </th>
         {model.years.map(column => <td className={selection?.row.id === row.id && selection.year === column.year ? "annual-sheet-selected" : undefined} key={column.year} headers={`${id}-row-${row.id} ${id}-year-${column.year}`} onClick={row.kind === 'group' && !row.cells ? undefined : event => inspect(row, column.year, event.currentTarget)}>
-          {row.kind === 'group' && !row.cells ? '' : <><span>{cellValue(row.cells?.[column.year], column.year)}</span><span className="annual-sheet-status">{copy[annualSheetCellStatus(row.cells?.[column.year], column, moneyMode)]}</span></>}
+          {row.kind === 'group' && !row.cells ? '' : <><span>{cellValue(row.cells?.[column.year], column.year, false, /^postFire(Income|Expense)\./.test(row.id))}</span><span className="annual-sheet-status">{copy[annualSheetCellStatus(row.cells?.[column.year], column, moneyMode)]}</span></>}
         </td>)}
       </tr>
     </tbody>
@@ -190,7 +225,7 @@ function AnnualSheetSession({ model, moneyMode, onClose }: AnnualSheetDialogProp
         {hasChildren ? <Button aria-expanded={expanded} onClick={() => setCollapsed(current => { const next = new Set(current); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next })}>{expanded ? "−" : "+"} {text(row.label)}</Button> : <strong>{text(row.label)}</strong>}
       </div> : null}
       {(row.kind !== "group" || row.cells) && <Button ref={node => { if (node) yearRows.current.set(row.id, node); else yearRows.current.delete(row.id) }} className="annual-year-row" style={{ paddingInlineStart: 12 + depth * 10 }} aria-label={`${copy.inspect}: ${text(row.label)}, ${year}`} aria-describedby={`${id}-year-value-${row.id}`} onClick={event => inspect(row, year, event.currentTarget)}>
-        <span>{text(row.label)}</span><span id={`${id}-year-value-${row.id}`} className="annual-year-value">{['calculated', 'estimated'].includes(annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)) && cellValue(row.cells?.[year], year)}<span className="annual-year-status">{copy[annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)]}</span></span>
+        <span>{text(row.label)}</span><span id={`${id}-year-value-${row.id}`} className="annual-year-value">{['calculated', 'estimated'].includes(annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)) && cellValue(row.cells?.[year], year, false, /^postFire(Income|Expense)\./.test(row.id))}<span className="annual-year-status">{copy[annualSheetCellStatus(row.cells?.[year], model.years[yearIndex], moneyMode)]}</span></span>
       </Button>}
       {hasChildren && expanded && renderYearRows(row.children!, depth + 1)}
     </Fragment>
@@ -201,7 +236,7 @@ function AnnualSheetSession({ model, moneyMode, onClose }: AnnualSheetDialogProp
         <dl>
           <dt>{copy.status}</dt><dd>{copy[selectedStatus]}</dd>
           {selectedSourceAvailable && selectedCell?.unit === 'CAD' && selectedCell.value !== null && <><dt>{copy.normalized}</dt><dd>{fullCad(selectedCell.value)}</dd></>}
-          {selectedCell && <><dt>{copy.timing}</dt><dd>{copy[selectedCell.timing]}</dd><dt>{copy.native}</dt><dd>{selectedCell.nativeBasis ? text(selectedCell.nativeBasis) : selectedCell.unit === "CAD" ? copy.normalized : copy.unitValue}</dd><dt>{copy.conversion}</dt><dd>{selectedAvailable && selectedCell.conversion && <>{text(selectedCell.conversion)} · </>}{!selectedAvailable ? copy[selectedStatus] : selectedCell.basis === 'nominal-tax-basis' ? copy.taxBasis : selectedCell.unit === 'CAD' && moneyMode === 'real' ? selectedCell.realValue !== undefined ? copy.realBridge : `${copy.factor}: ${selectedCell.realFactor ?? (selectedCell.timing === 'opening' ? selectedColumn?.openingRealFactor ?? selectedColumn?.realFactor : selectedColumn?.realFactor)} (${copy.base}: ${model.baseYear})` : copy.unchanged}</dd>{selectedCell.reason && <><dt>{copy.reason}</dt><dd>{text(selectedCell.reason)}</dd></>}</>}
+          {selectedCell && <><dt>{copy.timing}</dt><dd>{copy[selectedCell.timing]}</dd><dt>{copy.native}</dt><dd>{selectedCell.nativeBasis ? text(selectedCell.nativeBasis) : selectedCell.unit === "CAD" ? copy.normalized : copy.unitValue}</dd><dt>{copy.conversion}</dt><dd>{selectedAvailable && selectedCell.conversion && <>{text(selectedCell.conversion)} · </>}{!selectedAvailable ? copy[selectedStatus] : selectedCell.basis === 'nominal-tax-basis' ? copy.taxBasis : selectedCell.unit === 'CAD' && moneyMode === 'real' ? selectedCell.realValue !== undefined ? /^postFire(Income|Expense)\./.test(selection.row.id) ? copy.recordedReal : copy.realBridge : `${copy.factor}: ${selectedCell.realFactor ?? (selectedCell.timing === 'opening' ? selectedColumn?.openingRealFactor ?? selectedColumn?.realFactor : selectedColumn?.realFactor)} (${copy.base}: ${model.baseYear})` : copy.unchanged}</dd>{selectedCell.reason && <><dt>{copy.reason}</dt><dd>{text(selectedCell.reason)}</dd></>}</>}
         </dl>
         {explanations?.map(({ reference, explanation }) => <section key={reference}>
           {!explanation ? <p>{copy.missingExplanation}</p> : <>

@@ -299,20 +299,20 @@ test('fractional item and allocated tax details keep cents; credits suppress onl
 })
 
 for (const [language, annualCopy, note] of [
-  ['en', 'The detailed annual sheet and its export', 'may increase withdrawals'],
-  ['fr', 'La feuille annuelle détaillée et son export', 'peuvent augmenter les retraits'],
-  ['zh', '详细年度报表及其导出', '可能增加'],
-]) test(`interim copy scopes the annual guard while the legacy table remains available in ${language}`, async ({ page }) => {
+  ['en', 'Annual financial details', 'may increase withdrawals'],
+  ['fr', 'Détails financiers annuels', 'peuvent augmenter les retraits'],
+  ['zh', '逐年财务明细', '可能增加'],
+]) test(`detailed annual and legacy tables remain available in ${language}`, async ({ page }) => {
   await seed(page)
   await page.evaluate(async language => { const { setLanguage } = await import('/src/i18n/index.ts'); await setLanguage(language) }, language)
   await showProfessionalResults(page)
   await page.locator('.results-navigation [href="#results-overview"]').click()
-  await expect(page.getByTestId('post-fire-pending-annual')).toContainText(annualCopy)
+  await expect(page.getByTestId('post-fire-pending-annual')).toHaveCount(0)
+  await expect(page.locator('#results-overview').getByRole('button', { name: annualCopy })).toBeAttached()
   await expect(page.locator('.annual-sheet-dialog')).toHaveCount(0)
-  await expect(page.locator('.results-navigation button')).toHaveCount(0)
   await page.locator('.results-navigation [href="#results-income"]').click()
   await expect(page.locator('#results-income .hint').filter({ hasText: note })).toBeVisible()
-  await expect(page.locator('.post-fire-timeline-open')).toHaveCount(0)
+  await expect(page.locator('.post-fire-timeline-open')).toHaveCount(4)
   await page.locator('.results-navigation [href="#results-tax"]').click()
   const disclosure = page.locator('#results-tax details').filter({ has: page.locator('.year-table') })
   await disclosure.locator('summary').click()

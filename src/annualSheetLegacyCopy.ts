@@ -4,6 +4,15 @@ import { fundingGapMessageKey } from './fundingGapMessages'
 import type { AnnualSheetText } from './annualSheet'
 export const sheetText = (en: string, fr: string, zh: string): AnnualSheetText => ({ en, fr, zh })
 export const joinSheetText = (...parts: AnnualSheetText[]): AnnualSheetText => Object.fromEntries(['en','fr','zh'].map(lang => [lang, parts.map(p => typeof p === 'string' ? p : p[lang as 'en'|'fr'|'zh']).join(': ')])) as Exclude<AnnualSheetText, string>
+export const postFireSheetLabel = (...parts: AnnualSheetText[]): AnnualSheetText => Object.fromEntries(['en','fr','zh'].map(lang => [lang, parts.map(p => typeof p === 'string' ? p : p[lang as 'en'|'fr'|'zh']).join(' · ')])) as Exclude<AnnualSheetText, string>
+export function postFireConversion(real: number, nominal: number, factor: number): AnnualSheetText {
+  return Object.fromEntries(['en','fr','zh'].map(language => {
+    const cad = new Intl.NumberFormat(language, { style: 'currency', currency: 'CAD', maximumFractionDigits: 2 })
+    const divisor = new Intl.NumberFormat(language, { maximumFractionDigits: 4 }).format(factor)
+    const label = language === 'zh' ? '今天的钱' : language === 'fr' ? 'Dollars d’aujourd’hui' : 'Today’s money'
+    return [language, `${label}: ${cad.format(real)} ≈ ${cad.format(nominal)} ÷ ${divisor}.`]
+  })) as Exclude<AnnualSheetText, string>
+}
 export const accountLabels: Record<string, AnnualSheetText> = {
  tfsa: sheetText('TFSA','CELI','TFSA'), rrsp: sheetText('RRSP / RRIF','REER / FERR','RRSP / RRIF'), nonReg: sheetText('Non-registered','Non enregistré','非注册账户'),
  fhsa: sheetText('FHSA','CELIAPP','FHSA'), locked: sheetText('Locked retirement','Retraite immobilisée','锁定退休账户'), property: sheetText('Real estate','Immobilier','房产'),

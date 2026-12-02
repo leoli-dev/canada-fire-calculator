@@ -13,7 +13,7 @@ import { WithdrawalOrderCard } from './components/WithdrawalOrderCard'
 import { ProjectionChart } from './components/ProjectionChart'
 import { BenefitCategoryPanel } from './components/BenefitCategoryPanel'
 import { IncomeChart } from './components/IncomeChart'
-import { PostFireCashFlowsCard } from './components/PostFireCashFlowsCard'
+import { PostFireCashFlowsCard, type PostFireAnnualDestination } from './components/PostFireCashFlowsCard'
 import { TaxChart } from './components/TaxChart'
 import { YearTable } from './components/YearTable'
 import { ResultsPanel } from './components/ResultsPanel'
@@ -115,7 +115,7 @@ export default function App() {
   const canonicalModel = useMemo(() => selected?.route === 'canonical' && selected.coverage ? canonicalAnnualSheet(selected.coverage, { scenarioId: 'current', revision: inputRevision }) : null, [selected, inputRevision])
   const result = selected?.route === 'legacy' ? selected.result : null
   const canonicalResult = selected?.route === 'canonical' ? selected : null
-  const [annualToken, setAnnualToken] = useState<{ revision: number; result: typeof selected; entryMode: typeof entryMode } | null>(null)
+  const [annualToken, setAnnualToken] = useState<{ revision: number; result: typeof selected; entryMode: typeof entryMode; destination?: PostFireAnnualDestination } | null>(null)
   const annualOpen = annualToken?.revision === inputRevision && annualToken.result === selected && annualToken.entryMode === entryMode
   // Adapt only for an explicitly opened, current result. An old token cannot
   // render even one frame of a revised scenario before effect cleanup.
@@ -143,7 +143,7 @@ export default function App() {
     ...(planningTools ? ['strategies', 'risk'] as const : []),
     'scenarios',
   ]
-  const annualModel = useMemo(() => annualOpen && result && !postFirePlan ? legacyAnnualSheet(result, inputs, {
+  const annualModel = useMemo(() => annualOpen && result ? legacyAnnualSheet(result, inputs, {
     scenarioId: 'current', revision: inputRevision,
     disclosures: [
       ...(precision?.reasons.includes('budgetBasisExcluded') ? [t('budget.estimateExcluded')] : []),
@@ -151,7 +151,7 @@ export default function App() {
       ...(coupleTools ? [t('coupleToolsEstimate')] : []),
       ...(!migrationBlocked && taxWarning && inputs.province === 'QC' ? [t('be11QcLimit')] : []),
     ],
-  }) : null, [annualOpen, result, postFirePlan, inputs, inputRevision, migrationBlocked, coupleTools, taxWarning, precision?.reasons.join(','), t])
+  }) : null, [annualOpen, result, inputs, inputRevision, migrationBlocked, coupleTools, taxWarning, precision?.reasons.join(','), t])
 
   const hasBlockingIssues = useMemo(
     () => validateInputs(inputs, { canonical: !!canonical?.deterministicProjection }).some((issue) => issue.severity === 'error'),
@@ -246,16 +246,16 @@ export default function App() {
           </div>
         </section>}
         {result && !hasBlockingIssues && <section className="results-column" id="results" role={phone && professional ? 'tabpanel' : undefined} aria-labelledby={phone && professional ? 'phone-results-tab' : undefined} tabIndex={phone && professional ? 0 : -1}>
-          <ResultsNavigation sections={legacySections} annualAction={postFirePlan ? undefined : () => setAnnualToken({ revision: inputRevision, result: selected, entryMode })} />
+          <ResultsNavigation sections={legacySections} annualAction={() => setAnnualToken({ revision: inputRevision, result: selected, entryMode })} />
           <div className="results-content">
           <ResultSection id="overview">
           <ResultsPanel inputs={inputs} result={result} legacyEstimate={precisionBlocked} legacyOwnershipPending={unresolvedHousehold}
-            annualAction={postFirePlan ? undefined : <Button size="sm" type="button" onClick={() => setAnnualToken({ revision: inputRevision, result: selected, entryMode })}>{annualSheetText(annualDetailsTitle, i18n.language)}</Button>}
+            annualAction={<Button size="sm" type="button" onClick={() => setAnnualToken({ revision: inputRevision, result: selected, entryMode })}>{annualSheetText(annualDetailsTitle, i18n.language)}</Button>}
             budgetBasisExcluded={precision?.reasons.includes('budgetBasisExcluded') ?? false}
             taxEstimate={taxBlocked} taxWarning={taxWarning} personTax={result.taxCapability?.status === 'person'} />
-          {postFirePlan && <><PostFirePending surface="summary" /><PostFirePending surface="annual" /></>}
+          {postFirePlan && <PostFirePending surface="summary" />}
           <div className="mobile-results-disclaimer"><CompactDisclaimer /></div>
-          {annualModel && <AnnualSheetDialog key={inputRevision} open={true} model={annualModel} moneyMode={displayMode} onClose={() => setAnnualToken(null)} />}
+          {annualModel && <AnnualSheetDialog key={inputRevision} open={true} model={annualModel} destination={annualToken?.destination} moneyMode={displayMode} onClose={() => setAnnualToken(null)} />}
           {/* FE-37: gates withhold precise tax tools, never the charts. */}
           {!precisionBlocked && taxWarning && <p role="status" className="hint" data-testid="person-tax-limit">{t(inputs.province === 'QC' ? 'be11QcLimit' : singleLegacyPreview ? 'be11SingleEstimate' : 'be11TaxLimit')}</p>}
           {precisionBlocked && <p role="status" className="hint" data-testid="estimate-charts-note">{t('estimateChartsNote')}</p>}
@@ -282,7 +282,7 @@ export default function App() {
           <ResultSection id="income"><IncomeChart result={result} fireAge={inputs.fireAge} scale={scale} itemNames={Object.fromEntries([
             ...(inputs.postFireIncomes ?? []).map(item => [`income.${item.id}`, item.name]),
             ...(inputs.postFireExpenses ?? []).map(item => [`expense.${item.id}`, item.name]),
-          ])} /><PostFireCashFlowsCard result={result} inputs={inputs} /></ResultSection>
+          ])} /><PostFireCashFlowsCard result={result} inputs={inputs} onOpenAnnual={destination => setAnnualToken({ revision: inputRevision, result: selected, entryMode, destination })} /></ResultSection>
           {/* BE-26 A: the GIS/Allowance household row is stated, not implied. */}
           <ResultSection id="benefits"><BenefitCategoryPanel inputs={inputs} result={result} /></ResultSection>
           {!precisionBlocked && <ResultSection id="tax">

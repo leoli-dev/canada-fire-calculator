@@ -1,10 +1,13 @@
-import { hasPostFireAmounts } from './engine/postFireCashFlows'
+import { postFireTimeline } from './postFireResults'
 import type { Inputs, ProjectionResult } from './engine'
-import { annualGapLabel, annualTaxLimits, annualTaxLimitationCopy, joinSheetSentences, accountLabels, stageIds, stageLabels, transactionLabels, propertyLabel, joinSheetText, sheetText as text } from './annualSheetLegacyCopy'
+import { annualGapLabel, annualTaxLimits, annualTaxLimitationCopy, joinSheetSentences, accountLabels, stageIds, stageLabels, transactionLabels, propertyLabel, joinSheetText, postFireSheetLabel, postFireConversion, sheetText as text } from './annualSheetLegacyCopy'
 import type { AnnualSheetCell, AnnualSheetExplanation, AnnualSheetModel, AnnualSheetRow, AnnualSheetText } from './annualSheet'
 
 export const annualDetailsTitle = text('Annual financial details', 'Détails financiers annuels', '逐年财务明细')
 const fieldLabels: Record<string, AnnualSheetText> = {
+ postFireIncome: text('Extra income after FIRE', 'Revenus supplémentaires après FIRE', 'FIRE 后额外收入'),
+ postFireIncomeTaxable: text('Of which taxable', 'Dont imposable', '其中计入应税收入'),
+ postFireExpenseTarget: text('Extra expenses after FIRE', 'Dépenses supplémentaires après FIRE', 'FIRE 后额外支出'),
  cpp: text('CPP/QPP', 'RPC/RRQ', 'CPP/QPP'), oas: text('OAS after recovery', 'SV après récupération', 'OAS（扣回后）'),
  gis: text('GIS including Allowance', 'SRG incluant Allocation', 'GIS（含配偶津贴）'), ccb: text('CCB', 'ACE', 'CCB'),
  rent: text('Net rent before income tax', 'Loyer net avant impôt', '所得税前净租金'), pension: text('Employer pension', 'Pension d’employeur', '雇主养老金'),
@@ -16,20 +19,14 @@ const limits = text('Household estimate. Salary, working-year living expenses an
 
 /** Consumes the main run only; never invokes a projection or invents person splits. */
 export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, context: { scenarioId: string; revision: string | number; disclosures?: AnnualSheetText[] }): AnnualSheetModel {
-  // Guard direct adapter/export callers too, not only the app button.
-  if (hasPostFireAmounts(inputs) || result.rows.some(row => row.postFireIncome || row.postFireExpense)) return {
-    scenarioId: context.scenarioId, revision: context.revision, title: annualDetailsTitle,
-    scope: text('Annual tables and exports are unavailable for plans with extra cash flows after FIRE until their breakdown is updated. The projection includes these amounts.',
-      'Les tableaux annuels et exports sont indisponibles pour les plans avec des flux après FIRE tant que leur détail n’est pas mis à jour. La projection inclut ces montants.',
-      '逐年明细和导出暂未支持 FIRE 后额外收支的分项展示，暂不提供。投影计算已包含这些金额。'),
-    baseYear: result.rows[0]?.annualDetails?.year ?? 2026, years: [], rows: [], jumps: [],
-  }
   const rows = result.rows
+  const hasPostFireItems = !!(inputs.postFireIncomes?.length || inputs.postFireExpenses?.length)
   const years = rows.flatMap(row => row.annualDetails ? [{ year: row.annualDetails.year, realFactor: 1 / row.annualDetails.factor, openingRealFactor: 1 / row.annualDetails.openingFactor }] : [])
   const stageNames = Object.keys(stageLabels)
   const accumulationGapReason = text('Accumulation all-cost spending gap is not computed: this path uses net savings and has no modeled living-cost target. Recorded event financing gaps remain available separately.', 'Le déficit total de dépenses en accumulation n’est pas calculé: ce parcours utilise l’épargne nette sans objectif de dépenses de vie modélisé. Les déficits de financement des événements restent disponibles séparément.', '积累期总支出缺口未计算：此路径采用净储蓄，未建模生活费目标。已记账事件融资缺口仍单独提供。')
   const missingReason = (id: string, row: typeof rows[number]): AnnualSheetText => {
     if (id === 'shortfall' && row.phase === 'accumulation') return accumulationGapReason
+    if (id.startsWith('postFire') && row.phase === 'accumulation') return text('Applies only in the FIRE year or later.', 'Applicable à partir de l’année FIRE seulement.', '仅适用于 FIRE 那年或之后。')
     if (['funding.','purchaseFunding.','housingFunding.','sale.','debtSource.','debtEvent.'].some(prefix=>id.startsWith(prefix))) return text('No transaction or active schedule for this source in this year.','Aucune transaction ou échéancier actif pour cette source cette année.','此来源在该年没有交易或有效计划。')
     if (id === 'partnerAge' && !inputs.partner) return text('No partner in this scenario.','Aucun conjoint dans ce scénario.','此情景没有伴侣。')
     if (id === 'ccb' && row.phase === 'accumulation') return text('Working CCB is folded into input net savings; no separate entitlement is priced.','L’ACE au travail est incluse dans l’épargne nette saisie; aucun droit calculé séparément.','工作期 CCB 假定已包含在输入净储蓄内，未单独计算资格。')
@@ -43,8 +40,8 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
   }
   const missingStatus = (id: string, row: typeof rows[number], timing: AnnualSheetCell['timing']): AnnualSheetCell['status'] =>
     id === 'shortfall' && row.phase === 'accumulation' ? 'not-computed' :
-    ['funding.','purchaseFunding.','housingFunding.','sale.','debtSource.','debtEvent.'].some(prefix=>id.startsWith(prefix)) || id === 'partnerAge' && !inputs.partner || timing === 'terminal' && row !== rows.at(-1) || id === 'oas' && row.phase === 'accumulation' || id === 'oasGross' && row.phase !== 'accumulation' || id === 'savings' && row.phase !== 'accumulation' ? 'not-applicable' : 'unknown'
-  const make = (id: string, label: AnnualSheetText, get: (row: typeof rows[number]) => number | null | undefined, timing: AnnualSheetCell['timing'] = 'during-year', unit: AnnualSheetCell['unit'] = 'CAD', nominal = false, options: { alreadyNominal?: boolean; realFactor?: (row: typeof rows[number]) => number; realValue?: (row: typeof rows[number]) => number; status?: AnnualSheetCell['status']; summary?: AnnualSheetText } = {}): AnnualSheetRow => ({
+    id.startsWith('postFire') && row.phase === 'accumulation' || ['funding.','purchaseFunding.','housingFunding.','sale.','debtSource.','debtEvent.'].some(prefix=>id.startsWith(prefix)) || id === 'partnerAge' && !inputs.partner || timing === 'terminal' && row !== rows.at(-1) || id === 'oas' && row.phase === 'accumulation' || id === 'oasGross' && row.phase !== 'accumulation' || id === 'savings' && row.phase !== 'accumulation' ? 'not-applicable' : 'unknown'
+  const make = (id: string, label: AnnualSheetText, get: (row: typeof rows[number]) => number | null | undefined, timing: AnnualSheetCell['timing'] = 'during-year', unit: AnnualSheetCell['unit'] = 'CAD', nominal = false, options: { nativeBasis?: AnnualSheetText; alreadyNominal?: boolean; realFactor?: (row: typeof rows[number]) => number; realValue?: (row: typeof rows[number]) => number; status?: AnnualSheetCell['status']; summary?: AnnualSheetText } = {}): AnnualSheetRow => ({
     id, label, cells: Object.fromEntries(rows.flatMap(row => {
       const d = row.annualDetails
       if (!d) return []
@@ -60,7 +57,7 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
         ...(options.realFactor ? { realFactor: options.realFactor(row) } : openingEvent ? { realFactor: 1 / d.factor } : {}),
         ...(options.realValue ? { realValue: options.realValue(row) } : id.endsWith('.inflation') ? { realValue: 0 } : {}),
         basis: nominal ? 'nominal-tax-basis' : 'nominal-CAD',
-        nativeBasis: nominal ? text('Nominal CAD tax basis','Base fiscale nominale CAD','名义加元税基') : options.alreadyNominal ? text('Contractual nominal CAD','CAD nominaux contractuels','合同名义加元') : text('Legacy base-year CAD','CAD réels hérités de l’année de base','旧模型基准年实际加元'),
+        nativeBasis: options.nativeBasis ?? (nominal ? text('Nominal CAD tax basis','Base fiscale nominale CAD','名义加元税基') : options.alreadyNominal ? text('Contractual nominal CAD','CAD nominaux contractuels','合同名义加元') : text('Legacy base-year CAD','CAD réels hérités de l’année de base','旧模型基准年实际加元')),
         conversion: nominal ? text('No conversion: nominal ACB','Aucune conversion: PBR nominal','不换算：名义 ACB') : options.alreadyNominal ? text('Already nominal; real display uses the selected timing factor once','Déjà nominal; facteur réel appliqué une fois selon la date','已为名义值；实际显示按时点因子换算一次') : text(`Native × ${nativeFactor}; carried positions use the prior closing factor, opening events use the current factor`, `Valeur native × ${nativeFactor}; positions reportées au facteur précédent, événements initiaux au facteur courant`, `原生值 × ${nativeFactor}；承接头寸用上年期末因子，期初事件用当年因子`),
         explanationRefs: [`${d.year}:${id}`], reason: value == null ? options.summary ?? missingReason(id, row) : undefined,
       } satisfies AnnualSheetCell]]
@@ -81,7 +78,7 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
     make('salary', text('Salary / working-year living costs', 'Salaire / dépenses du travail', '工资／工作期生活费'), () => null),
     make('savings', text('Input net savings budget', 'Budget d’épargne nette saisi', '输入净储蓄预算'), r => r.phase === 'accumulation' ? inputs.annualSavings : null),
     make('target', text('All-cost spending target', 'Objectif de dépenses total', '总支出目标'), r => r.annualDetails?.spendingTarget),
-    ...(['cpp','oas','gis','ccb','rent','pension','extraIncome','tax','netCash','debtPayment','shortfall'] as const).map(key => make(key, fieldLabels[key] ?? key, r => ['netCash','oas','gis','ccb','shortfall'].includes(key) && r.phase === 'accumulation' ? null : r[key])),
+    ...(['cpp','oas','gis','ccb','rent','pension','extraIncome','postFireIncome','postFireIncomeTaxable','tax','netCash','debtPayment','shortfall'] as const).filter(key => !key.startsWith('postFire') || hasPostFireItems).map(key => make(key, fieldLabels[key] ?? key, r => ['netCash','oas','gis','ccb','shortfall','postFireIncome','postFireIncomeTaxable'].includes(key) && r.phase === 'accumulation' ? null : r[key])),
     make('oasGross', text('Working OAS gross (recovery not priced)', 'SV brute au travail (récupération non calculée)', '工作期 OAS 毛额（未计扣回）'), r => r.phase === 'accumulation' ? r.oas : null),
     make('debtInterest', text('Scheduled interest on held debt', 'Intérêts prévus des dettes conservées', '持有负债计划利息'), r => r.annualDetails?.debtInterest),
     make('debtPrincipal', text('Scheduled principal (before payment reconciliation)', 'Capital prévu (avant rapprochement du paiement)', '计划本金（实际支付调整前）'), r => r.annualDetails?.debtPrincipal),
@@ -178,6 +175,26 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
     if (funding) item.entity = { kind: 'event', id: funding.eventId }
     if (item.id.startsWith('debtSource.')) item.entity = { kind: 'debt', id: item.id.slice('debtSource.'.length, item.id.lastIndexOf('.')) }
   }
+  const timeline = postFireTimeline(result, inputs)
+  const postFireGroups: AnnualSheetRow[] = (['income', 'expense'] as const).flatMap(kind => {
+    const items = timeline.filter(item => item.kind === kind)
+    if (!items.length) return []
+    return [{ id: `group:postFire${kind === 'income' ? 'Income' : 'Expense'}`, kind: 'group', initiallyExpanded: false,
+      label: kind === 'income' ? text('Extra income after FIRE details', 'Détail des revenus après FIRE', 'FIRE 后额外收入明细') : text('Extra expenses after FIRE details', 'Détail des dépenses après FIRE', 'FIRE 后额外支出明细'),
+      children: items.map(({ item, occurrences }) => {
+        const income = kind === 'income' ? inputs.postFireIncomes?.find(value => value.id === item.id) : undefined
+        const nativeBasis = income?.indexedToInflation ? text('Today’s money, indexed to inflation', 'Dollars d’aujourd’hui, indexés sur l’inflation', '今天的钱，随通胀') : text('Contractual nominal CAD, fixed amount', 'CAD nominaux contractuels, montant fixe', '合同名义加元，金额固定')
+        return make(`postFire${kind === 'income' ? 'Income' : 'Expense'}.${item.id}`, postFireSheetLabel(item.name,
+          item.owner === 'self' ? text('You','Vous','本人') : text('Partner','Conjoint','伴侣'),
+          ...(income ? [income.taxable ? text('Taxable','Imposable','计税') : text('Not taxable','Non imposable','不计税')] : [])),
+          r => r.phase === 'accumulation' ? null : occurrences.find(value => value.year === r.annualDetails?.year)?.nominal ?? 0,
+          'during-year', 'CAD', false, { alreadyNominal: true, nativeBasis,
+            realValue: r => occurrences.find(value => value.year === r.annualDetails?.year)?.real ?? 0 })
+      }) }]
+  })
+  if (hasPostFireItems) values.splice(values.findIndex(value => value.id === 'housingTarget') + 1, 0,
+    make('postFireExpenseTarget', fieldLabels.postFireExpenseTarget, r => r.phase === 'accumulation' ? null : r.annualDetails?.cash?.postFireExpense))
+  const firstExpense = timeline.filter(item => item.kind === 'expense').flatMap(item => item.occurrences.map(value => ({ ...value, rowId: `postFireExpense.${item.item.id}` }))).sort((a,b) => a.year-b.year)[0]
   const sourceGroups = new Map<string, AnnualSheetRow>()
   for (const item of values) if (item.entity) {
     const groupId = `${item.entity.kind}:${item.entity.id}`
@@ -192,13 +209,13 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
     sourceGroups.get(groupId)!.children!.push(item)
   }
   const accountingLimits = text('Debt payment, interest and principal are scheduled, before funding reconciliation; unpaid ordinary debt is not separately settled. Legacy debt streams use an end-of-period inflation factor, including the mortgage origination offset; these rows preserve the main result’s base-year CAD convention and its F(t) display scaling. Net cash includes payroll and prepaid purchase-tax handling; benefits, tax and cash rows must not be added as a cash reconciliation. GIS includes Allowance. Spending shortfall covers all costs and may overlap the event financing gap: never add the two.', 'Dette, intérêts et capital sont prévus avant rapprochement du financement. Les flux de dette hérités utilisent un facteur de fin de période; affichage conforme au résultat principal F(t). La trésorerie inclut cotisations et impôt prépayé; ces lignes ne sont pas additives. Le SRG inclut l’Allocation. Le déficit de dépenses peut recouper celui des événements: ne pas les additionner.', '债务支付、利息与本金为资金调整前的计划值；普通债务欠付未单独结算。旧债务流使用期末通胀因子（含未来房贷起始偏移），本表保留主结果实际币值及 F(t) 显示口径。净现金含工资扣款与预缴购房税处理，福利、税和现金行不可直接相加对账。GIS 含配偶津贴。总支出缺口可能与事件融资缺口重叠，勿相加。')
-  return { scenarioId: context.scenarioId, revision: context.revision, title: text('Household annual estimate', 'Estimation annuelle du ménage', '家庭汇总年度估算'), scope: joinSheetSentences(limits, text('All-cost spending and event gaps can overlap; do not add them.','Les déficits de dépenses totales et d’événements peuvent se recouper; ne pas les additionner.','总支出与事件缺口可能重叠，勿相加。'), ...(context.disclosures ?? [])), baseYear: years[0]?.year ?? 2026, years, rows: [...values.filter(row=>!row.entity), ...sourceGroups.values(), ...accountRows],
-    jumps: rows.flatMap(r => { const year = r.annualDetails?.year; if (!year) return []; return [
+  return { scenarioId: context.scenarioId, revision: context.revision, title: text('Household annual estimate', 'Estimation annuelle du ménage', '家庭汇总年度估算'), scope: joinSheetSentences(limits, text('All-cost spending and event gaps can overlap; do not add them.','Les déficits de dépenses totales et d’événements peuvent se recouper; ne pas les additionner.','总支出与事件缺口可能重叠，勿相加。'), ...(context.disclosures ?? [])), baseYear: years[0]?.year ?? 2026, years, rows: [...values.filter(row=>!row.entity), ...postFireGroups, ...sourceGroups.values(), ...accountRows],
+    jumps: [...(firstExpense ? [{ id: 'post-fire-expense', label: text('First extra expense', 'Première dépense supplémentaire', '首笔额外支出'), year: firstExpense.year, kind: 'event' as const, rowId: firstExpense.rowId }] : []), ...rows.flatMap(r => { const year = r.annualDetails?.year; if (!year) return []; return [
       ...(r.age === inputs.fireAge ? [{ id:'retirement', label:text('Retirement','Retraite','退休'),year,kind:'retirement' as const }] : []),
       ...(r.shortfall > 0 && !rows.some(p=>p.age<r.age&&p.shortfall>0) ? [{id:'living-gap',label:text('First spending gap','Premier déficit de dépenses','首次支出缺口'),year,kind:'living-shortfall' as const,rowId:'shortfall',reason:text('All-cost spending gap; may overlap an event gap.','Déficit total; peut recouper un événement.','总支出缺口；可能与事件缺口重叠。')}] : []),
       ...(r.unfundedObligations.length && !rows.some(p=>p.age<r.age&&p.unfundedObligations.length) ? [{id:'event-gap',label:text('First event gap','Premier déficit événementiel','首次事件缺口'),year,kind:'event-shortfall' as const,rowId:'eventGap',reason:joinSheetSentences(...r.unfundedObligations.map(annualGapLabel)),entityId:r.unfundedObligations[0]?.eventId}] : []),
       ...(r === rows.at(-1) ? [{id:'terminal',label:text('Terminal year','Année finale','终年'),year,kind:'terminal' as const}] : []),
-    ] }),
+    ] })],
     resolveExplanation: reference => {
       const separator = reference.indexOf(':')
       const year = Number(reference.slice(0, separator))
@@ -206,7 +223,7 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
       const row = rows.find(r => r.annualDetails?.year === year)
       const d = row?.annualDetails
       if (!row || !d) return undefined
-      const all = [...values, ...accountRows.flatMap(r=>r.children ?? [])]
+      const all = [...values, ...postFireGroups.flatMap(group => group.children ?? []), ...accountRows.flatMap(r=>r.children ?? [])]
       const selected = all.find(r=>r.id===id)
       if (!selected) return undefined
       const explanations: Record<string, AnnualSheetText> = {
@@ -234,8 +251,40 @@ export function legacyAnnualSheet(result: ProjectionResult, inputs: Inputs, cont
       if (id === 'shortfall' && d.spendingTarget !== null && row.shortfall > 0) formula = parts([['target','add'],['netCash','subtract']])
       if (id === 'shortfall' && row.phase !== 'accumulation' && row.shortfall === 0) formula = [{label:text('No all-cost deficit after tolerance','Aucun déficit total après tolérance','计入容差后无总支出缺口'),value:0,direction:'add',unit:'CAD',basis:'nominal-CAD'}]
       if (id === 'eventGap') formula = row.unfundedObligations.map(g=>({label:annualGapLabel(g),sourceId:g.eventId,field:g.field,code:g.reason,value:g.amount*d.factor,direction:'add',unit:'CAD',basis:'nominal-CAD'}))
-      if (id === 'target') formula = parts([['livingTarget','add'],['debtTarget','add'],['housingTarget','add']])
-      if (id === 'netCash' && d.cash) formula = parts([...(['cpp','oas','gis','ccb','rent','pension','extraIncome','withdrawals.tfsa','withdrawals.rrsp','withdrawals.nonReg'] as const).map(k=>[k,'add'] as [string,'add']), ['tax','subtract'],['payroll','subtract'],['prepaidPurchaseTax','add']])
+      if (id === 'target') formula = parts([['livingTarget','add'],['debtTarget','add'],['housingTarget','add'],['postFireExpenseTarget','add']])
+      if (id === 'netCash' && d.cash) formula = parts([...(['cpp','oas','gis','ccb','rent','pension','extraIncome','postFireIncome','withdrawals.tfsa','withdrawals.rrsp','withdrawals.nonReg'] as const).map(k=>[k,'add'] as [string,'add']), ['tax','subtract'],['payroll','subtract'],['prepaidPurchaseTax','add']])
+      if (id === 'target' && timeline.length) explanations[id] = text('Living target plus scheduled debt, the planned-home holding-cost change, and extra expenses after FIRE, before unfunded mortgage reconciliation.', 'Dépenses de vie plus dette prévue, variation du logement et dépenses après FIRE, avant rapprochement hypothécaire.', '生活费目标加计划还债、计划住房持有成本变化及 FIRE 后额外支出；在未付房贷调整之前。')
+      if (id === 'netCash' && timeline.length) explanations[id] = joinSheetSentences(explanations.netCash, text('Includes extra income after FIRE; taxable amounts are assigned to their recorded owner.', 'Inclut les revenus après FIRE; les montants imposables sont attribués à leur propriétaire enregistré.', '包含 FIRE 后额外收入；计税金额按记录归属人计入。'))
+      const itemTimeline = timeline.find(value => id === `postFire${value.kind === 'income' ? 'Income' : 'Expense'}.${value.item.id}`)
+      if (['postFireIncome','postFireExpenseTarget','postFireIncomeTaxable'].includes(id)) {
+        const kind = id === 'postFireExpenseTarget' ? 'expense' : 'income'
+        formula = parts(timeline.filter(value => value.kind === kind && (id !== 'postFireIncomeTaxable' || inputs.postFireIncomes?.find(item => item.id === value.item.id)?.taxable))
+          .map(value => [`postFire${kind === 'income' ? 'Income' : 'Expense'}.${value.item.id}`, 'add']))
+        explanations[id] = id === 'postFireIncomeTaxable'
+          ? text('Taxable extra income is assigned to its recorded owner as other income, affecting OAS recovery, GIS without an employment exemption, and CCB. Partner-age schedules use the partner clock; calendar columns use the primary clock.', 'Le revenu imposable est attribué à son propriétaire comme autre revenu : récupération SV, SRG sans exemption de travail et ACE. Les échéanciers du conjoint suivent son âge; les colonnes suivent le titulaire.', '计税额外收入计入归属人的其他收入；影响 OAS 回收、GIS（无工作豁免）和 CCB。伴侣年龄计划使用伴侣时钟；日历列使用本人时钟。')
+          : id === 'postFireExpenseTarget' ? text('Added to the year’s total spending target. If accounts cannot fund it, the unpaid amount is included in the spending shortfall.', 'Ajoutée à l’objectif annuel total. Si les comptes sont insuffisants, le montant impayé entre dans le déficit de dépenses.', '加入当年总支出目标；若账户不足，缺口计入支出缺口。')
+          : text('Extra income received during the year adds to after-tax cash before its modeled income tax.', 'Les revenus reçus dans l’année ajoutent à la trésorerie avant leur impôt modélisé.', '年内额外收入加入税后可用现金，相关所得税由模型计入。')
+      }
+      if (itemTimeline) {
+        const { item, kind, occurrences } = itemTimeline
+        const occurrence = occurrences.find(value => value.year === year)
+        const income = kind === 'income' ? inputs.postFireIncomes?.find(value => value.id === item.id) : undefined
+        const owner = item.owner === 'self' ? text('You', 'Vous', '本人') : text('Partner', 'Conjoint', '伴侣')
+        const ownerAge = row.age + (item.owner === 'partner' && inputs.partner ? inputs.partner.currentAge - inputs.currentAge : 0)
+        const schedule = item.schedule.mode === 'list'
+          ? text(`ages ${item.schedule.ages.join(', ')}`, `âges ${item.schedule.ages.join(', ')}`, `${item.schedule.ages.join('、')} 岁`)
+          : text(`ages ${item.schedule.fromAge} to ${item.schedule.toAge}, every ${item.schedule.everyYears} years`, `de ${item.schedule.fromAge} à ${item.schedule.toAge} ans, tous les ${item.schedule.everyYears} ans`, `${item.schedule.fromAge} 至 ${item.schedule.toAge} 岁，每 ${item.schedule.everyYears} 年`)
+        explanations[id] = joinSheetSentences(selected.cells![year].nativeBasis!, row.phase === 'accumulation'
+          ? text('Not applicable before FIRE.', 'Sans objet avant FIRE.', 'FIRE 前不适用。')
+          : occurrence ? joinSheetSentences(postFireConversion(occurrence.real, occurrence.nominal, d.factor), text(`Occurrence ${occurrence.occurrence} of ${occurrence.occurrences} (${typeof schedule === 'string' ? schedule : schedule.en}).`,
+            `Versement ${occurrence.occurrence} sur ${occurrence.occurrences} (${typeof schedule === 'string' ? schedule : schedule.fr}).`,
+            `第 ${occurrence.occurrence} 次，共 ${occurrence.occurrences} 次（${typeof schedule === 'string' ? schedule : schedule.zh}）。`))
+          : text('No scheduled occurrence this year; amount is zero.', 'Aucun versement prévu cette année; montant nul.', '本年无计划收付；金额为零。'),
+          joinSheetText(owner, text(`Age ${ownerAge}; primary age ${row.age}. During the year.`, `Âge ${ownerAge}; titulaire ${row.age} ans. Dans l’année.`, `${ownerAge} 岁；本人年龄 ${row.age} 岁。年内。`)),
+          kind === 'expense' ? text('Added to the total spending target; insufficient funding is included in the spending shortfall.', 'Ajoutée à l’objectif total; financement insuffisant inclus dans le déficit de dépenses.', '加入当年总支出目标；若账户不足，缺口计入支出缺口。')
+          : income?.taxable ? joinSheetText(owner, text('Other taxable income; affects OAS recovery, GIS (no employment exemption) and CCB.', 'Autre revenu imposable; affecte SV, SRG (sans exemption de travail) et ACE.', '计入其他收入；影响 OAS 回收、GIS（无工作豁免）和 CCB。'))
+          : text('Not included in taxable income; does not affect OAS recovery, GIS or CCB.', 'Exclu du revenu imposable; sans effet sur SV, SRG ou ACE.', '不计入应税收入；不影响 OAS 回收、GIS 和 CCB。'))
+      }
       if (id === 'debtOpeningTranslation') formula = parts([['debtContractOpening','add'],['debtOpening','subtract']])
       if (id === 'debtContractOpening') formula = parts([['debtOpening','add'],['debtOpeningTranslation','add']])
       if (id === 'debtOpening') {

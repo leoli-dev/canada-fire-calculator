@@ -182,13 +182,13 @@ describe('interim breakdown safety', () => {
       payrollCredit: payroll.creditAmount, employmentAmount: payroll.employmentAmount, pensionIncome: 0 }), 6)
     expect(row.withdrawals.tfsa).toBeCloseTo(50000 - (10000 + 2000 + row.oas + row.gis - payroll.contributions - row.tax), 2)
   })
-  it.each([20000, 100000])('keeps true settlement for income %s and withholds unreconciled annual adapter exports', annualAmount => {
+  it.each([20000, 100000])('keeps true settlement for income %s and admits the reconciled annual adapter', annualAmount => {
     const cash = { ...inputs, postFireIncomes: [{ ...item, annualAmount }], postFireExpenses: [{ ...item, annualAmount: annualAmount === 20000 ? 10000 : 0 }] }
     const result = runProjection(cash, undefined, undefined, { captureAnnualDetails: true }), row = result.rows[0]
     expect(row.annualDetails!.spendingTarget).toBe(annualAmount === 20000 ? 60000 : 50000)
     expect(row.withdrawals.tfsa).toBeCloseTo(annualAmount === 20000 ? 40000 : 0, 2)
     expect(row.netCash).toBeCloseTo(annualAmount === 20000 ? 60000 : 100000, 2)
-    expect(legacyAnnualSheet(result, cash, { scenarioId: 'test', revision: 0 })).toMatchObject({ rows: [], years: [], jumps: [] })
+    expect(legacyAnnualSheet(result, cash, { scenarioId: 'test', revision: 0 }).rows.length).toBeGreaterThan(0)
   })
   it('keeps annual detail access for item free and zero amount plans', () => {
     const cash = { ...inputs, postFireIncomes: [{ ...item, annualAmount: 0 }] }
