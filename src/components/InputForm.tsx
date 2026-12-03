@@ -1,4 +1,4 @@
-import { Field, Button, Segmented } from '../ui'
+import { Field, Button } from '../ui'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -142,7 +142,6 @@ export function InputForm() {
     inputs, set, canonical,
     mixPresets, applyMixPreset,
     worksheet, setWorksheet,
-    displayMode, setDisplayMode,
   } = useStore()
 
   const worksheetTotal = WORKSHEET_KEYS.reduce((s, k) => s + (worksheet[k] || 0), 0)
@@ -308,14 +307,6 @@ export function InputForm() {
           <NumberInput value={Number(((inputs.inflation ?? 0.021) * 100).toFixed(4))} step={0.1}
             onChange={(v) => { if (v !== null && v >= 0 && v <= 15) set({ inflation: v / 100 }) }} />
         </Field>}
-        <Field as="div" className="field">
-          <span id="display-mode-label">{t('displayModeLabel')}</span>
-          <Segmented aria-labelledby="display-mode-label">
-            <Button aria-pressed={displayMode === 'real'} onClick={() => setDisplayMode('real')}>{t('display_real')}</Button>
-            <Button aria-pressed={displayMode === 'nominal'} onClick={() => setDisplayMode('nominal')}>{t('display_nominal')}</Button>
-          </Segmented>
-        </Field>
-        <p className="hint"><Jargon text={t('displayModeNote')} /></p>
         <Num field="annualSavings" label={t('annualSavings')} value={inputs.annualSavings} step={1000} issue={issueFor('annualSavings')} onChange={(v) => set({ annualSavings: v })} />
         <BudgetMethodPanel />
         <Num field="retirementSpending" label={t('retirementSpending')} value={inputs.retirementSpending} step={1000} issue={issueFor('retirementSpending')} onChange={(v) => set({ retirementSpending: v })} />

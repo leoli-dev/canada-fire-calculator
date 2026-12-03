@@ -32,7 +32,7 @@ export function ProjectionChart(props: {
   const { hidden, toggle } = useChartSeries()
   const cad = useCad()
   const cadTick = useCadCompact()
-  const { k, note } = useMoneyBasis(props.basis)
+  const { mode, setMode, k, note } = useMoneyBasis(props.basis)
   const data = props.result.rows.map((r) => ({
     age: r.age,
     tfsa: Math.round(r.balances.tfsa * k(r.age)),
@@ -86,7 +86,7 @@ export function ProjectionChart(props: {
   return (
     <div className="chart-card">
       <div className="chart-heading"><h3 id={`${id}-title`}>{t('chartTitle')}</h3>
-      <MoneyBasisToggle chart={t('chartTitle')} testId="balances-chart-basis" />
+      <MoneyBasisToggle chart={t('chartTitle')} mode={mode} onChange={setMode} testId="balances-chart-basis" />
       <ChartLegend title={t('chartTitle')} series={series} hidden={hidden} toggle={toggle} />
       </div>
       {/* FE-45: the chart is one image to assistive tech, described in words. */}

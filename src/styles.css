@@ -529,12 +529,12 @@ details[open] summary { color: var(--ink); font-weight: 600; }
 .chart-card .recharts-wrapper { font-size: var(--fs-caption); }
 
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.card-head h3 { margin: 0; }
-.card-head button {
+.card-head h3 { margin: 0; min-width: 0; }
+.card-head button:where(:not(.ui-segmented .ui-button)) {
   border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-panel);
   padding: 6px 13px; cursor: pointer; font-size: var(--fs-meta); color: var(--ink-2);
 }
-.card-head button:hover:enabled { background: var(--surface-2); }
+.card-head button:where(:not(.ui-segmented .ui-button)):hover:enabled { background: var(--surface-2); }
 .card-head button.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
 .card-head button.primary:hover:enabled { background: var(--accent-hover); }
 .card-head button.primary:disabled { opacity: 0.6; cursor: default; }

@@ -195,7 +195,7 @@ export default function App() {
 
   return (
     <div className={`app${professional ? ' app-professional' : ''}${guidedTabs ? ' has-result-tabs' : ''}`}>
-      <AppBar showResults={!!canonicalResult || (!!result && !hasBlockingIssues)} />
+      <AppBar />
       {/* Match GuidedFlow's question branch, including a stale-result transition. */}
       {!(entryMode === 'guided' && !storageIssue && guidedView !== 'review' && (guidedView !== 'results' || resultRevision !== inputRevision)) && <AnalyticsPrompt />}
 
@@ -248,7 +248,7 @@ export default function App() {
             taxEstimate={taxBlocked} taxWarning={taxWarning} personTax={result.taxCapability?.status === 'person'} />
           {postFirePlan && <PostFirePending surface="summary" />}
           <div className="mobile-results-disclaimer"><CompactDisclaimer /></div>
-          {annualModel && <AnnualSheetDialog key={inputRevision} open={true} model={annualModel} destination={annualToken?.destination} moneyMode={displayMode} onClose={() => setAnnualToken(null)} />}
+          {annualModel && <AnnualSheetDialog key={inputRevision} open={true} model={annualModel} destination={annualToken?.destination} onClose={() => setAnnualToken(null)} />}
           {/* FE-37: gates withhold precise tax tools, never the charts. */}
           {!precisionBlocked && taxWarning && <p role="status" className="hint" data-testid="person-tax-limit">{t(inputs.province === 'QC' ? 'be11QcLimit' : singleLegacyPreview ? 'be11SingleEstimate' : 'be11TaxLimit')}</p>}
           {precisionBlocked && <p role="status" className="hint" data-testid="estimate-charts-note">{t('estimateChartsNote')}</p>}

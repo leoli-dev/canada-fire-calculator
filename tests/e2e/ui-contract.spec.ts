@@ -96,13 +96,19 @@ for (const language of ['EN', 'FR', '中文']) {
       if (await summary.isVisible()) await summary.press('Enter')
     }
     await checkContract(page)
-    const display = page.locator('.ui-segmented[aria-labelledby="display-mode-label"]')
+    const display = page.getByTestId('balances-chart-basis')
+    await display.scrollIntoViewIfNeeded()
+    if (testInfo.project.name === 'mobile-320') {
+      for (const button of await display.getByRole('button').all()) {
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      }
+    }
     await (await prepareProfessionalTarget(display.getByRole('button').nth(1), display.getByRole('button', { includeHidden: true }).nth(1))).click()
     await expect(display.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('fire-inputs')!).state.displayMode)).toBe('nominal')
+    await checkContract(page)
     await (await prepareProfessionalTarget(display.getByRole('button').first(), display.getByRole('button', { includeHidden: true }).first())).click()
     await expect(display.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('fire-inputs')!).state.displayMode)).toBe('real')
+    await checkContract(page)
   })
 }
 

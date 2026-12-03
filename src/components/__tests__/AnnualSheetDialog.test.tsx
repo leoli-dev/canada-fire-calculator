@@ -74,3 +74,29 @@ it('resets the year and selected details on revision changes', async () => {
   expect(screen.queryByRole('complementary')).toBeNull()
   expect(screen.getByRole('button', { name: 'Inspect row: Cash, 2030' })).toBeTruthy()
 })
+
+it('switches displayed CAD values and scope description inside the dialog via annual-sheet-basis', async () => {
+  render(<AnnualSheetDialog open model={model} onClose={vi.fn()} />)
+  const basis = screen.getByTestId('annual-sheet-basis')
+  const today = within(basis).getByRole('button', { name: "Today's dollars" })
+  const nominal = within(basis).getByRole('button', { name: 'With inflation' })
+  const dialog = screen.getByRole('dialog', { name: 'Ledger' })
+  const description = document.getElementById(dialog.getAttribute('aria-describedby')!)!
+
+  expect(today.getAttribute('aria-pressed')).toBe('true')
+  expect(description.textContent).toBe('Recorded scope · Deterministic projection · Base-year CAD (2030)')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Next year' }))
+  const row = screen.getByRole('button', { name: 'Inspect row: Cash, 2031' })
+  expect(document.getElementById(row.getAttribute('aria-describedby')!)?.textContent).toBe('≈ CA$62Estimated')
+
+  await userEvent.click(nominal)
+  expect(nominal.getAttribute('aria-pressed')).toBe('true')
+  expect(description.textContent).toBe('Recorded scope · Deterministic projection · Nominal CAD')
+  expect(document.getElementById(row.getAttribute('aria-describedby')!)?.textContent).toBe('≈ CA$123Estimated')
+
+  await userEvent.click(today)
+  expect(today.getAttribute('aria-pressed')).toBe('true')
+  expect(description.textContent).toBe('Recorded scope · Deterministic projection · Base-year CAD (2030)')
+  expect(document.getElementById(row.getAttribute('aria-describedby')!)?.textContent).toBe('≈ CA$62Estimated')
+})

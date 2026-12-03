@@ -38,13 +38,13 @@ test('new glossary activators hand focus to one modal and restore their originat
   }
 })
 
-test('app-bar money basis follows rendered legacy and canonical result branches', async ({ page }) => {
+test('app bar never renders global money basis controls across modes', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 844 })
   await page.goto('/')
   await expect(page.locator('.app-display-basis')).toHaveCount(0)
   await chooseMode(page, 'professional')
   await expect(page.locator('.results-column')).toBeVisible()
-  await expect(page.locator('.app-display-basis')).toBeVisible()
+  await expect(page.locator('.app-display-basis')).toHaveCount(0)
   const age = page.locator('label.field').filter({ hasText: 'Target FIRE age' }).locator('input')
   await (await prepareProfessionalTarget(age)).fill('20'); await (await prepareProfessionalTarget(age)).blur()
   await expect(page.locator('.results-column')).toHaveCount(0)
@@ -52,7 +52,7 @@ test('app-bar money basis follows rendered legacy and canonical result branches'
   await page.evaluate(envelope => localStorage.setItem('fire-inputs', JSON.stringify(envelope)), canonicalAppPlan())
   await page.reload()
   await expect(page.getByTestId('canonical-results')).toBeVisible()
-  await expect(page.locator('.app-display-basis')).toBeVisible()
+  await expect(page.locator('.app-display-basis')).toHaveCount(0)
   await chooseMode(page, 'guided')
   await page.goto('/#/guided/review')
   await expect(page.locator('.app-display-basis')).toHaveCount(0)
