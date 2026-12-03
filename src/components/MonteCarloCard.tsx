@@ -104,11 +104,13 @@ export function MonteCarloCard(props: { inputs: Inputs; inputRevision: number; r
     <div className="chart-card">
       <div className="card-head">
         <h3>{t('mcTitle')}</h3>
-        {mc && <MoneyBasisToggle chart={t('mcTitle')} mode={mode} onChange={setMode} testId="mc-chart-basis" />}
-        <Button variant="primary" className="primary" onClick={run} disabled={running}>
-          {running ? t('mcRunning') : t('mcRun')}
-        </Button>
-        {running && <Button type="button" onClick={stop}>{t('mcCancel')}</Button>}
+        <div className="card-head-actions">
+          {mc && <MoneyBasisToggle chart={t('mcTitle')} mode={mode} onChange={setMode} testId="mc-chart-basis" />}
+          <Button variant="primary" className="primary" onClick={run} disabled={running}>
+            {running ? t('mcRunning') : t('mcRun')}
+          </Button>
+          {running && <Button type="button" onClick={stop}>{t('mcCancel')}</Button>}
+        </div>
       </div>
       {mc && (
         <>

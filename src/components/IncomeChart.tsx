@@ -106,8 +106,8 @@ export function IncomeChart(props: {
     <div className="chart-card">
       <div className="chart-heading"><h3 id={`${id}-title`}>{t('incomeChartTitle')}</h3>
       <MoneyBasisToggle chart={t('incomeChartTitle')} mode={mode} onChange={setMode} testId="income-chart-basis" />
-      <ChartLegend title={t('incomeChartTitle')} series={series} hidden={hidden} toggle={toggle} />
       </div>
+      <ChartLegend title={t('incomeChartTitle')} series={series} hidden={hidden} toggle={toggle} />
       {/* FE-45: the chart is one image to assistive tech, described in words. */}
       {hasShortfall && <p className="chart-shortfall" data-testid="income-unfunded">{t('ui.results.unfunded', { age: data.find(row => row.shortfall > 0)!.age })}</p>}
       <p className="sr-only" id={`${id}-summary`}>{summary}{postFireSummary}</p>

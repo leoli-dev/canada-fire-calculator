@@ -528,8 +528,9 @@ details[open] summary { color: var(--ink); font-weight: 600; }
 .chart-card h3 { margin: 0 0 12px; font-size: var(--fs-body); font-weight: 650; letter-spacing: -0.01em; }
 .chart-card .recharts-wrapper { font-size: var(--fs-caption); }
 
-.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .card-head h3 { margin: 0; min-width: 0; }
+.card-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; max-width: 100%; }
 .card-head button:where(:not(.ui-segmented .ui-button)) {
   border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-panel);
   padding: 6px 13px; cursor: pointer; font-size: var(--fs-meta); color: var(--ink-2);

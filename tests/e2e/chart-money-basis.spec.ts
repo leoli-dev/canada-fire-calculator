@@ -197,3 +197,29 @@ test('French 320px keeps every chart and dialog basis toggle inside its containe
   expect(dialogBox.overflow).toBeLessThanOrEqual(0)
   expect(dialogBox.viewportOverflow).toBeLessThanOrEqual(0)
 })
+
+test('every chart places the basis toggle on the heading right edge and the legend on its own row below', async ({ page }, info) => {
+  await page.goto('/')
+  await chooseMode(page, 'professional')
+  await showProfessionalResults(page)
+
+  for (const testId of ['balances-chart-basis', 'income-chart-basis', 'tax-chart-basis'] as const) {
+    const card = page.locator('.chart-card', { has: page.getByTestId(testId) })
+    await card.scrollIntoViewIfNeeded()
+    const layout = await card.evaluate(element => {
+      const heading = element.querySelector('.chart-heading')!.getBoundingClientRect()
+      const basis = element.querySelector('.chart-basis')!.getBoundingClientRect()
+      const legend = element.querySelector('.chart-legend')!.getBoundingClientRect()
+      return {
+        rightGap: heading.right - basis.right,
+        legendBelowHeading: legend.top - heading.bottom,
+        legendLeftGap: legend.left - heading.left,
+      }
+    })
+    if (info.project.name === 'desktop') {
+      expect(layout.rightGap).toBeLessThanOrEqual(2)
+    }
+    expect(layout.legendBelowHeading).toBeGreaterThanOrEqual(-1)
+    expect(Math.abs(layout.legendLeftGap)).toBeLessThanOrEqual(2)
+  }
+})
