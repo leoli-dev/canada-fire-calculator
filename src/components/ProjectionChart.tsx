@@ -87,8 +87,8 @@ export function ProjectionChart(props: {
     <div className="chart-card">
       <div className="chart-heading"><h3 id={`${id}-title`}>{t('chartTitle')}</h3>
       <MoneyBasisToggle chart={t('chartTitle')} mode={mode} onChange={setMode} testId="balances-chart-basis" />
-      <ChartLegend title={t('chartTitle')} series={series} hidden={hidden} toggle={toggle} />
       </div>
+      <ChartLegend title={t('chartTitle')} series={series} hidden={hidden} toggle={toggle} />
       {/* FE-45: the chart is one image to assistive tech, described in words. */}
       <p className="sr-only" id={`${id}-summary`}>{summary}</p>
       <div className="chart-plot" role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-summary`}>
