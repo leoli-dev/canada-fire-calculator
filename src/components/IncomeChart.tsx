@@ -19,18 +19,16 @@ import {
 import type { ProjectionResult } from '../engine'
 import { useCad, useCadCompact, useCadDetail } from '../format'
 import { Jargon } from './Jargon'
-import { useStore } from '../store'
-import { Button, Segmented } from '../ui'
+import { MoneyBasisToggle, useMoneyBasis, type MoneyBasis } from './MoneyBasis'
 
 
 export function IncomeChart(props: {
   result: ProjectionResult
   fireAge: number
-  /** Real values are today's dollars; the nominal view grows them from currentAge at this rate. */
-  basis: { inflation: number; currentAge: number }
+  basis: MoneyBasis
   itemNames?: Record<string, string>
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const COLORS = useChartColors()
   const id = useId().replace(/:/g, '')
   const [plotWidth, setPlotWidth] = useState(0)
@@ -38,12 +36,7 @@ export function IncomeChart(props: {
   const cad = useCad()
   const detailCad = useCadDetail()
   const cadTick = useCadCompact()
-  const displayMode = useStore(s => s.displayMode)
-  const setDisplayMode = useStore(s => s.setDisplayMode)
-  const { inflation, currentAge } = props.basis
-  // The data and the note below the chart read the same basis, so they cannot disagree.
-  const k = displayMode === 'nominal' ? (age: number) => (1 + inflation) ** (age - currentAge) : () => 1
-  const rate = new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 2 }).format(inflation)
+  const { k, note } = useMoneyBasis(props.basis)
   const data = incomeChartData(props.result, k)
 
   const hasPostFireIncome = data.some(d => d.postFireIncome > 0)
@@ -112,10 +105,7 @@ export function IncomeChart(props: {
   return (
     <div className="chart-card">
       <div className="chart-heading"><h3 id={`${id}-title`}>{t('incomeChartTitle')}</h3>
-      <Segmented className="chart-basis" aria-label={t('displayModeLabel')} data-testid="income-chart-basis">
-        <Button size="sm" aria-pressed={displayMode === 'real'} onClick={() => setDisplayMode('real')}>{t('ui.results.basisReal')}</Button>
-        <Button size="sm" aria-pressed={displayMode === 'nominal'} onClick={() => setDisplayMode('nominal')}>{t('ui.results.basisNominal')}</Button>
-      </Segmented>
+      <MoneyBasisToggle testId="income-chart-basis" />
       <ChartLegend title={t('incomeChartTitle')} series={series} hidden={hidden} toggle={toggle} />
       </div>
       {/* FE-45: the chart is one image to assistive tech, described in words. */}
@@ -178,7 +168,7 @@ export function IncomeChart(props: {
         </ComposedChart>
       </ResponsiveContainer>
       </div>
-      <p className="chart-currency">{displayMode === 'nominal' ? t('ui.results.basisNominalNote', { rate }) : t('ui.results.basisRealNote')}</p>
+      <p className="chart-currency">{note}</p>
       <p className="hint"><Jargon text={t('incomeChartNote')} /></p>
       {hasPostFireExpense && <p className="hint">{t('postFire.chartNote')}</p>}
     </div>

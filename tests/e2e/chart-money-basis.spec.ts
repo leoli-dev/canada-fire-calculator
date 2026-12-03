@@ -31,12 +31,33 @@ test('the income chart basis toggle drives the shared money basis without moving
   await expect.poll(() => topTick(card)).toBe(realTop)
 })
 
+test('the balances chart has the same toggle and keeps both charts on one basis', async ({ page }) => {
+  await page.goto('/')
+  await chooseMode(page, 'professional')
+  await showProfessionalResults(page)
+  const balances = page.locator('.chart-card', { has: page.getByTestId('balances-chart-basis') })
+  const income = page.locator('.chart-card', { has: page.getByTestId('income-chart-basis') })
+  await balances.scrollIntoViewIfNeeded()
+  await expect(balances.locator('.recharts-yAxis')).toBeVisible()
+  const realTop = await topTick(balances)
+  await expect(balances.locator('.chart-currency')).toContainText("today's dollars")
+
+  await balances.getByRole('button', { name: 'With inflation', exact: true }).click()
+  await expect.poll(() => topTick(balances)).not.toBe(realTop)
+  await expect(balances.locator('.chart-currency')).toContainText('annual inflation')
+  await expect(income.getByRole('button', { name: 'With inflation', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(income.locator('.chart-currency')).toContainText('annual inflation')
+  // The basis is stated inside each card; no loose note sits between the cards.
+  await expect(page.locator('.nominal-note')).toHaveCount(0)
+})
+
 test('the French toggle fits inside the chart heading', async ({ page }) => {
   await page.goto('/')
   await chooseMode(page, 'professional')
   await chooseLanguage(page, 'FR')
   await showProfessionalResults(page)
-  const heading = page.locator('.chart-heading', { has: page.getByTestId('income-chart-basis') })
+  for (const testId of ['balances-chart-basis', 'income-chart-basis']) {
+  const heading = page.locator('.chart-heading', { has: page.getByTestId(testId) })
   await heading.scrollIntoViewIfNeeded()
   const box = await heading.evaluate(element => {
     const control = element.querySelector('.chart-basis')!.getBoundingClientRect()
@@ -46,5 +67,6 @@ test('the French toggle fits inside the chart heading', async ({ page }) => {
   expect(box.left).toBeGreaterThanOrEqual(0)
   expect(box.right).toBeGreaterThanOrEqual(0)
   expect(box.overflow).toBeLessThanOrEqual(0)
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

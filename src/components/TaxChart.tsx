@@ -14,6 +14,7 @@ import {
 } from 'recharts'
 import { marginalRate, type Inputs, type ProjectionResult } from '../engine'
 import { useCad, useCadCompact, useCadDetail } from '../format'
+import { MoneyBasisToggle, useMoneyBasis } from './MoneyBasis'
 import { Jargon } from './Jargon'
 
 
@@ -67,7 +68,6 @@ const TAXABLE_KEY: Record<SourceKey, keyof TaxChartRow> = {
 export function TaxChart(props: {
   result: ProjectionResult
   inputs: Inputs
-  scale?: (age: number) => number
 }) {
   const { t } = useTranslation()
   const COLORS = useChartColors()
@@ -76,7 +76,7 @@ export function TaxChart(props: {
   const cad = useCad()
   const detailCad = useCadDetail()
   const cadTick = useCadCompact()
-  const k = props.scale ?? (() => 1)
+  const { k, note } = useMoneyBasis({ inflation: props.inputs.inflation ?? 0.021, currentAge: props.inputs.currentAge })
   const persons = props.inputs.partner ? 2 : 1
   const data: TaxChartRow[] = props.result.rows
     .filter((r) => r.phase !== 'accumulation')
@@ -167,6 +167,7 @@ export function TaxChart(props: {
   return (
     <div className="chart-card">
       <div className="chart-heading"><h3 id={`${id}-title`}>{t('taxChartTitle')}</h3>
+      <MoneyBasisToggle testId="tax-chart-basis" />
       <ChartLegend title={t('taxChartTitle')} series={series} hidden={hidden} toggle={toggle} />
       </div>
       {/* FE-45: the chart is one image to assistive tech, described in words. */}
@@ -198,7 +199,7 @@ export function TaxChart(props: {
         </ComposedChart>
       </ResponsiveContainer>
       </div>
-      <p className="chart-currency">{t('ui.results.currency')}</p>
+      <p className="chart-currency">{note}</p>
       <p className="hint"><Jargon text={t('taxChartNote')} /></p>
     </div>
   )

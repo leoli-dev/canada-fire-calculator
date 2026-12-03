@@ -271,13 +271,8 @@ export default function App() {
               inputs.principalResidence?.sellAtAge,
               ...(inputs.investmentProperties ?? []).map((p) => p.sellAtAge),
             ].filter((a): a is number => a != null)}
-            scale={scale}
+            basis={{ inflation, currentAge: inputs.currentAge }}
           />
-          {displayMode === 'nominal' && (
-            <p className="hint nominal-note">
-              {t('nominalNote', { pct: (inflation * 100).toFixed(1) })}
-            </p>
-          )}
           </ResultSection>
           <ResultSection id="income"><IncomeChart result={result} fireAge={inputs.fireAge} basis={{ inflation, currentAge: inputs.currentAge }} itemNames={Object.fromEntries([
             ...(inputs.postFireIncomes ?? []).map(item => [`income.${item.id}`, item.name]),
@@ -287,7 +282,7 @@ export default function App() {
           <ResultSection id="benefits"><BenefitCategoryPanel inputs={inputs} result={result} /></ResultSection>
           {!precisionBlocked && <ResultSection id="tax">
           {!taxBlocked && canonical && <PersonTaxTable plan={canonical} result={result} />}
-          {!taxBlocked && oldSingleTools && <TaxChart result={result} inputs={inputs} scale={scale} />}
+          {!taxBlocked && oldSingleTools && <TaxChart result={result} inputs={inputs} />}
           {!taxBlocked && oldSingleTools && <YearTable result={result} inputs={inputs} />}
           {oldSingleTools && result.taxCapability?.status === 'person' && <p className="hint">{t('be11AuxiliaryEstimate')}</p>}
           </ResultSection>}
