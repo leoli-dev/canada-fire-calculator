@@ -18,9 +18,10 @@ import type { MonteCarloResult } from '../engine/monteCarlo'
 import { useCad, useCadCompact } from '../format'
 import { track } from '../analytics'
 import { Jargon } from './Jargon'
+import { useMoneyBasis } from './MoneyBasis'
 import { matchesMcRequest, type McRequest, type McResponse } from '../mcProtocol'
 
-export function MonteCarloCard(props: { inputs: Inputs; inputRevision: number; ruleVersion: string; scale?: (age: number) => number }) {
+export function MonteCarloCard(props: { inputs: Inputs; inputRevision: number; ruleVersion: string }) {
   const { t } = useTranslation()
   const COLORS = useChartColors()
   const cad = useCad()
@@ -88,7 +89,7 @@ export function MonteCarloCard(props: { inputs: Inputs; inputRevision: number; r
     }
   }
 
-  const k = props.scale ?? (() => 1)
+  const { k, note } = useMoneyBasis({ inflation: props.inputs.inflation ?? 0.021, currentAge: props.inputs.currentAge })
   const data = mc?.bands.map((b, i) => ({
     age: b.age,
     p10: Math.round(b.p10 * k(b.age)),
@@ -175,7 +176,7 @@ export function MonteCarloCard(props: { inputs: Inputs; inputRevision: number; r
               )}
             </ComposedChart>
           </ResponsiveContainer></div>
-          <p className="chart-currency">{t('ui.results.currency')}</p>
+          <p className="chart-currency" data-testid="mc-basis-note">{note}</p>
           <p className="hint"><Jargon text={t('mcNote')} /></p>
         </>
       )}

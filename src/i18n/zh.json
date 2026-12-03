@@ -95,6 +95,8 @@
       "basisNominal": "含通胀",
       "basisRealNote": "金额以加元 (CAD) 表示，按今天的购买力计算，已扣除通胀。",
       "basisNominalNote": "金额以加元 (CAD) 表示，按每年 {{rate}} 通胀折算为当年的名义金额。",
+      "basisGroup": "{{chart}}的金额显示口径",
+      "basisFixedReal": "本表金额按今日币值（加元）显示，不随图表的今日币值 / 含通胀切换变化。",
       "unfunded": "从{{age}}岁起资金不足"
     }
   },
@@ -641,7 +643,6 @@
   "display_real": "实际（今日购买力）",
   "display_nominal": "名义（含通胀上涨）",
   "displayModeNote": "所有金额为今日购买力（实际值）——计算器用扣通胀后的实际收益率计算，恒定实际支出即已覆盖通胀；这里只切换显示口径，不影响计算本身。",
-  "nominalNote": "名义模式：所有金额按每年 {{pct}}% 通胀换算成未来的票面金额——取款和福利逐年上涨，但购买力与「实际」模式完全相同；计算本身始终以实际值进行。",
   "numberHave": "按当前储蓄与卖房计划，你 {{age}} 岁时预计实际约有 {{amount}}——",
   "numberSurplus": "富余 {{amount}}。",
   "numberGap": "缺口 {{amount}}。",

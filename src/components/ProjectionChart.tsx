@@ -16,6 +16,7 @@ import {
 } from 'recharts'
 import type { ProjectionResult } from '../engine'
 import { useCad, useCadCompact } from '../format'
+import { MoneyBasisToggle, useMoneyBasis, type MoneyBasis } from './MoneyBasis'
 
 
 export function ProjectionChart(props: {
@@ -23,8 +24,7 @@ export function ProjectionChart(props: {
   fireAge: number
   pensionAge: number
   saleAges?: number[]
-  /** >1 factors per year convert real dollars to nominal for display */
-  scale?: (age: number) => number
+  basis: MoneyBasis
 }) {
   const { t } = useTranslation()
   const COLORS = useChartColors()
@@ -32,7 +32,7 @@ export function ProjectionChart(props: {
   const { hidden, toggle } = useChartSeries()
   const cad = useCad()
   const cadTick = useCadCompact()
-  const k = props.scale ?? (() => 1)
+  const { k, note } = useMoneyBasis(props.basis)
   const data = props.result.rows.map((r) => ({
     age: r.age,
     tfsa: Math.round(r.balances.tfsa * k(r.age)),
@@ -86,6 +86,7 @@ export function ProjectionChart(props: {
   return (
     <div className="chart-card">
       <div className="chart-heading"><h3 id={`${id}-title`}>{t('chartTitle')}</h3>
+      <MoneyBasisToggle chart={t('chartTitle')} testId="balances-chart-basis" />
       <ChartLegend title={t('chartTitle')} series={series} hidden={hidden} toggle={toggle} />
       </div>
       {/* FE-45: the chart is one image to assistive tech, described in words. */}
@@ -148,7 +149,7 @@ export function ProjectionChart(props: {
         </ComposedChart>
       </ResponsiveContainer>
       </div>
-      <p className="chart-currency">{t('ui.results.currency')}</p>
+      <p className="chart-currency">{note}</p>
     </div>
   )
 }

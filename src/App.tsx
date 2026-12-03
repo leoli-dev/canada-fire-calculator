@@ -180,13 +180,6 @@ export default function App() {
   }, [professional, !!result, !!canonicalResult, hasBlockingIssues])
   const pensionAge = pensionStartAge(inputs)
   const inflation = inputs.inflation ?? 0.021
-  const scale = useMemo(
-    () =>
-      displayMode === 'nominal'
-        ? (age: number) => Math.pow(1 + inflation, age - inputs.currentAge)
-        : undefined,
-    [displayMode, inflation, inputs.currentAge],
-  )
 
   const planFooter = (
       <footer>
@@ -271,13 +264,8 @@ export default function App() {
               inputs.principalResidence?.sellAtAge,
               ...(inputs.investmentProperties ?? []).map((p) => p.sellAtAge),
             ].filter((a): a is number => a != null)}
-            scale={scale}
+            basis={{ inflation, currentAge: inputs.currentAge }}
           />
-          {displayMode === 'nominal' && (
-            <p className="hint nominal-note">
-              {t('nominalNote', { pct: (inflation * 100).toFixed(1) })}
-            </p>
-          )}
           </ResultSection>
           <ResultSection id="income"><IncomeChart result={result} fireAge={inputs.fireAge} basis={{ inflation, currentAge: inputs.currentAge }} itemNames={Object.fromEntries([
             ...(inputs.postFireIncomes ?? []).map(item => [`income.${item.id}`, item.name]),
@@ -287,13 +275,13 @@ export default function App() {
           <ResultSection id="benefits"><BenefitCategoryPanel inputs={inputs} result={result} /></ResultSection>
           {!precisionBlocked && <ResultSection id="tax">
           {!taxBlocked && canonical && <PersonTaxTable plan={canonical} result={result} />}
-          {!taxBlocked && oldSingleTools && <TaxChart result={result} inputs={inputs} scale={scale} />}
+          {!taxBlocked && oldSingleTools && <TaxChart result={result} inputs={inputs} />}
           {!taxBlocked && oldSingleTools && <YearTable result={result} inputs={inputs} />}
           {oldSingleTools && result.taxCapability?.status === 'person' && <p className="hint">{t('be11AuxiliaryEstimate')}</p>}
           </ResultSection>}
           {planningTools && <ResultSection id="strategies"><StrategyCard inputs={inputs} /><TimingCard inputs={inputs} /></ResultSection>}
           {planningTools && <ResultSection id="risk"><MonteCarloCard key={`${entryMode}:${inputRevision}:${MC_RULE_VERSION}`} inputs={inputs}
-            inputRevision={inputRevision} ruleVersion={MC_RULE_VERSION} scale={scale} /></ResultSection>}
+            inputRevision={inputRevision} ruleVersion={MC_RULE_VERSION} /></ResultSection>}
           <ResultSection id="scenarios"><ScenarioCard /></ResultSection>
           </div>
         </section>}
