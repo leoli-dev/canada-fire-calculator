@@ -70,6 +70,7 @@ export function BenefitCategoryPanel(props: { inputs: Inputs; result: Projection
         </tbody>
       </table>
     </div>
+    <p className="hint" data-testid="benefit-category-basis">{t('ui.results.basisFixedReal')}</p>
     <p className="hint">{t('benefitCategoryLimit', { id: pack.id, period: pack.paymentPeriod })}</p>
   </Disclosure>
 }

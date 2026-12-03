@@ -95,6 +95,8 @@
       "basisNominal": "With inflation",
       "basisRealNote": "Amounts in Canadian dollars (CAD), in today's dollars with inflation removed.",
       "basisNominalNote": "Amounts in Canadian dollars (CAD), in each year's nominal dollars at {{rate}} annual inflation.",
+      "basisGroup": "Amount display for {{chart}}",
+      "basisFixedReal": "Amounts in this table are in today's dollars (CAD) and do not change with the charts' Today's dollars / With inflation switch.",
       "unfunded": "Unfunded from {{age}}"
     }
   },

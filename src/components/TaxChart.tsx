@@ -167,7 +167,7 @@ export function TaxChart(props: {
   return (
     <div className="chart-card">
       <div className="chart-heading"><h3 id={`${id}-title`}>{t('taxChartTitle')}</h3>
-      <MoneyBasisToggle testId="tax-chart-basis" />
+      <MoneyBasisToggle chart={t('taxChartTitle')} testId="tax-chart-basis" />
       <ChartLegend title={t('taxChartTitle')} series={series} hidden={hidden} toggle={toggle} />
       </div>
       {/* FE-45: the chart is one image to assistive tech, described in words. */}

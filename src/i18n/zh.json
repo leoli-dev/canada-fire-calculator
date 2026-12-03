@@ -95,6 +95,8 @@
       "basisNominal": "含通胀",
       "basisRealNote": "金额以加元 (CAD) 表示，按今天的购买力计算，已扣除通胀。",
       "basisNominalNote": "金额以加元 (CAD) 表示，按每年 {{rate}} 通胀折算为当年的名义金额。",
+      "basisGroup": "{{chart}}的金额显示口径",
+      "basisFixedReal": "本表金额按今日币值（加元）显示，不随图表的今日币值 / 含通胀切换变化。",
       "unfunded": "从{{age}}岁起资金不足"
     }
   },

@@ -51,12 +51,33 @@ test('the balances chart has the same toggle and keeps both charts on one basis'
   await expect(page.locator('.nominal-note')).toHaveCount(0)
 })
 
+test('the tax chart toggle rescales it, and Monte Carlo states the basis it plots', async ({ page }) => {
+  await page.goto('/')
+  await chooseMode(page, 'professional')
+  await showProfessionalResults(page)
+  const tax = page.locator('.chart-card', { has: page.getByTestId('tax-chart-basis') })
+  await tax.scrollIntoViewIfNeeded()
+  await expect(tax.getByTestId('tax-chart-basis')).toHaveAttribute('aria-label', 'Amount display for Tax composition by source')
+  await expect(tax.locator('.recharts-yAxis')).toBeVisible()
+  const realTop = await topTick(tax)
+  await tax.getByRole('button', { name: 'With inflation', exact: true }).click()
+  await expect.poll(() => topTick(tax)).not.toBe(realTop)
+  await expect(tax.locator('.chart-currency')).toContainText('annual inflation')
+
+  const mc = page.locator('.chart-card', { has: page.getByRole('heading', { name: 'Monte Carlo', exact: false }) })
+  await mc.scrollIntoViewIfNeeded()
+  await mc.getByRole('button', { name: /Run/ }).click()
+  await expect(mc.getByTestId('mc-basis-note')).toContainText('annual inflation', { timeout: 30_000 })
+  await tax.getByRole('button', { name: "Today's dollars", exact: true }).click()
+  await expect(mc.getByTestId('mc-basis-note')).toContainText("today's dollars")
+})
+
 test('the French toggle fits inside the chart heading', async ({ page }) => {
   await page.goto('/')
   await chooseMode(page, 'professional')
   await chooseLanguage(page, 'FR')
   await showProfessionalResults(page)
-  for (const testId of ['balances-chart-basis', 'income-chart-basis']) {
+  for (const testId of ['balances-chart-basis', 'income-chart-basis', 'tax-chart-basis']) {
   const heading = page.locator('.chart-heading', { has: page.getByTestId(testId) })
   await heading.scrollIntoViewIfNeeded()
   const box = await heading.evaluate(element => {

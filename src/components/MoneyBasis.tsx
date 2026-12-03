@@ -19,11 +19,11 @@ export function useMoneyBasis({ inflation, currentAge }: MoneyBasis) {
 }
 
 /** Writes the global displayMode, so every chart, the app bar and the annual sheet stay on one basis. */
-export function MoneyBasisToggle({ testId }: { testId?: string }) {
+export function MoneyBasisToggle({ chart, testId }: { chart: string; testId?: string }) {
   const { t } = useTranslation()
   const mode = useStore(s => s.displayMode)
   const setMode = useStore(s => s.setDisplayMode)
-  return <Segmented className="chart-basis" aria-label={t('displayModeLabel')} data-testid={testId}>
+  return <Segmented className="chart-basis" aria-label={t('ui.results.basisGroup', { chart })} data-testid={testId}>
     <Button size="sm" aria-pressed={mode === 'real'} onClick={() => setMode('real')}>{t('ui.results.basisReal')}</Button>
     <Button size="sm" aria-pressed={mode === 'nominal'} onClick={() => setMode('nominal')}>{t('ui.results.basisNominal')}</Button>
   </Segmented>

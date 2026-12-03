@@ -18,7 +18,7 @@ it('switches the shared money basis from the income chart heading', async () => 
   const group = screen.getByTestId('income-chart-basis')
   const today = screen.getByRole('button', { name: "Today's dollars" })
   const nominal = screen.getByRole('button', { name: 'With inflation' })
-  expect(group.getAttribute('aria-label')).toBe('Amount display')
+  expect(group.getAttribute('aria-label')).toBe('Amount display for Retirement income by source')
   expect(today.getAttribute('aria-pressed')).toBe('true')
   expect(document.querySelector('.chart-currency')?.textContent).toContain("today's dollars")
 

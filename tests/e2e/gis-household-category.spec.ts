@@ -74,6 +74,8 @@ test('professional mode states the allowance-category row for a 65/60 zero-incom
   await expect(page.getByTestId('benefit-gis-65')).toHaveText('CA$8,227')
   await expect(page.getByTestId('benefit-allowance-65')).toHaveText('CA$17,377')
   await expect(page.getByTestId('benefit-total-65')).toHaveText('CA$25,603')
+  // The table is fixed in today's dollars and says so, whatever the charts show.
+  await expect(page.getByTestId('benefit-category-basis')).toContainText("today's dollars")
   // Once the spouse turns 65 the household moves to the both-pensioners row
   // with its own 30,528 cut-off (the primary is 70 that year). Every paying
   // year is its own table line, so no picker is needed to reach it.

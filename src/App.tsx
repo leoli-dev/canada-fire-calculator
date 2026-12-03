@@ -180,13 +180,6 @@ export default function App() {
   }, [professional, !!result, !!canonicalResult, hasBlockingIssues])
   const pensionAge = pensionStartAge(inputs)
   const inflation = inputs.inflation ?? 0.021
-  const scale = useMemo(
-    () =>
-      displayMode === 'nominal'
-        ? (age: number) => Math.pow(1 + inflation, age - inputs.currentAge)
-        : undefined,
-    [displayMode, inflation, inputs.currentAge],
-  )
 
   const planFooter = (
       <footer>
@@ -288,7 +281,7 @@ export default function App() {
           </ResultSection>}
           {planningTools && <ResultSection id="strategies"><StrategyCard inputs={inputs} /><TimingCard inputs={inputs} /></ResultSection>}
           {planningTools && <ResultSection id="risk"><MonteCarloCard key={`${entryMode}:${inputRevision}:${MC_RULE_VERSION}`} inputs={inputs}
-            inputRevision={inputRevision} ruleVersion={MC_RULE_VERSION} scale={scale} /></ResultSection>}
+            inputRevision={inputRevision} ruleVersion={MC_RULE_VERSION} /></ResultSection>}
           <ResultSection id="scenarios"><ScenarioCard /></ResultSection>
           </div>
         </section>}

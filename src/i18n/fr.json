@@ -95,6 +95,8 @@
       "basisNominal": "Avec inflation",
       "basisRealNote": "Montants en dollars canadiens (CAD), en dollars d’aujourd’hui.",
       "basisNominalNote": "Montants en dollars canadiens (CAD), en dollars courants avec une inflation de {{rate}} par an.",
+      "basisGroup": "Affichage des montants : {{chart}}",
+      "basisFixedReal": "Les montants de ce tableau sont en dollars d’aujourd’hui (CAD) et ne suivent pas le choix Dollars actuels / Avec inflation des graphiques.",
       "unfunded": "Non financé dès {{age}} ans"
     }
   },
