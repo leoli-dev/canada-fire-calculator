@@ -21,7 +21,7 @@ async function seed(page: Page, language = 'en', cents = false) {
       postFireExpenses: [{ ...income, name: 'SUN PAR premium', annualAmount: 8400,
         schedule: { mode: 'range', fromAge: 55, toAge: 64, everyYears: 1 } },
         { ...income, id: 'car', name: 'Car replacement', annualAmount: 30000, schedule: { mode: 'list', ages: [60,70,80] } }] })
-    useStore.setState({ entryMode: 'professional', displayMode: 'nominal' })
+    useStore.setState({ entryMode: 'professional' })
   }, { language, cents })
   await showProfessionalResults(page)
 }
@@ -157,7 +157,7 @@ for (const locale of [
     const item = runProjection(inputs,undefined,undefined,{captureAnnualDetails:true}).rows[0]
     await setLanguage(language)
     useStore.getState().set(inputs)
-    useStore.setState({entryMode:'professional',displayMode:'nominal'})
+    useStore.setState({entryMode:'professional'})
     return {control,item}
   },{language:locale.language,variant})
   expect(proof.control.withdrawals.rrsp).toBeCloseTo(variant.rrsp,2)
@@ -188,6 +188,8 @@ test('31: collapsed details, recorded nominal amount, occurrence explanation and
   const opener = page.locator('#results-overview').getByRole('button', { name: 'Annual financial details' })
   await (await prepareProfessionalTarget(opener)).click()
   const dialog = page.locator('.annual-sheet-dialog')
+  await expect(dialog.getByTestId('annual-sheet-basis').getByRole('button', { name: "Today's dollars", exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await dialog.getByTestId('annual-sheet-basis').getByRole('button', { name: 'With inflation', exact: true }).click()
   const group = dialog.getByRole('button', { name: /Extra income after FIRE details/ }).filter({ visible: true })
   await expect(group).toHaveAttribute('aria-expanded', 'false')
   await group.click()
@@ -217,7 +219,8 @@ for (const language of ['en','fr']) test(`timeline destination, cents, mobile fo
   const dialog = page.locator('.annual-sheet-dialog')
   const detail = dialog.locator('.annual-sheet-detail').filter({ visible: true })
   await expect(detail).toContainText(language === 'en' ? 'Occurrence 1 of 6' : 'Versement 1 sur 6')
-  await expect(detail.getByRole('heading')).toContainText(language === 'en' ? '6,000.25' : '6 000,25')
+  await expect(detail.getByRole('heading')).toContainText(language === 'en' ? '4,042.78' : '4 042,78')
+  await expect(detail).toContainText(language === 'en' ? '6,000.25' : '6 000,25')
   await expect(detail).toBeFocused()
   expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
   expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
@@ -227,11 +230,11 @@ for (const language of ['en','fr']) test(`timeline destination, cents, mobile fo
     const row = dialog.locator('.annual-year-row').filter({ hasText: 'Sun Life survival benefit' })
     await expect(row).toBeFocused()
     await expect(row).toBeInViewport()
-    await expect(row).toContainText(language === 'en' ? '6,000.25' : '6 000,25')
+    await expect(row).toContainText(language === 'en' ? '4,042.78' : '4 042,78')
     await page.screenshot({ path: info.outputPath(`annual-${language}-year-view.png`), fullPage: false, animations: 'disabled' })
   } else {
     await expect(dialog.locator('.annual-sheet-selected')).toBeInViewport()
-    await expect(dialog.locator('.annual-sheet-selected')).toContainText(language === 'en' ? '6,000.25' : '6 000,25')
+    await expect(dialog.locator('.annual-sheet-selected')).toContainText(language === 'en' ? '4,042.78' : '4 042,78')
   }
   await page.keyboard.press('Escape')
   await expect(dialog).not.toBeVisible()
@@ -295,7 +298,8 @@ test('accepted imported IDs and 58-character French names retain readable money,
   const detail = dialog.locator('.annual-sheet-detail:visible')
   await expect(detail).toBeFocused()
   await expect(detail.getByRole('heading')).toContainText(name)
-  await expect(detail.getByRole('heading')).toContainText('6 000,25')
+  await expect(detail.getByRole('heading')).toContainText('4 042,78')
+  await expect(detail).toContainText('6 000,25')
   await expect(detail.locator('dt').filter({hasText:/^Moment$/}).locator('+ dd')).toHaveText('En cours d’année')
   for (const element of [detail,detail.getByRole('heading')]) {
     expect(await element.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
@@ -305,7 +309,7 @@ test('accepted imported IDs and 58-character French names retain readable money,
     await page.keyboard.press('Escape')
     const yearRow = dialog.locator('.annual-year-row').filter({hasText:name})
     await expect(yearRow).toBeFocused()
-    await expect(yearRow).toContainText('6 000,25')
+    await expect(yearRow).toContainText('4 042,78')
     expect(await yearRow.evaluate(node => {
       const token=node.getAttribute('aria-describedby')!
       return !/\s/.test(token) && [...document.querySelectorAll('[id]')].filter(element => element.id===token).length===1
@@ -463,7 +467,6 @@ test('real display and restored Scenario A retain kind identity and zero partner
     state.saveScenarioA()
     state.set({postFireIncomes:[],postFireExpenses:[]})
     state.restoreScenarioA()
-    state.setDisplayMode('real')
   })
   await (await prepareProfessionalTarget(page.locator('.post-fire-timeline-open').last())).click()
   const dialog = page.locator('.annual-sheet-dialog')

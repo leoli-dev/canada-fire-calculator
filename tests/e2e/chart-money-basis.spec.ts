@@ -51,7 +51,7 @@ test('each chart basis toggle only rescales its own card without changing siblin
   await expect(page.locator('.nominal-note')).toHaveCount(0)
 })
 
-test('balances, tax, Monte Carlo, and annual sheet toggles rescale independently', async ({ page }) => {
+test('balances, tax, Monte Carlo, and annual sheet toggles rescale independently', async ({ page }, info) => {
   await page.goto('/')
   await chooseMode(page, 'professional')
   await showProfessionalResults(page)
@@ -106,13 +106,45 @@ test('balances, tax, Monte Carlo, and annual sheet toggles rescale independently
   const sheetBasis = dialog.getByTestId('annual-sheet-basis')
   await expect(sheetBasis.getByRole('button', { name: "Today's dollars", exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(dialog.locator('.annual-sheet-scope')).toContainText('Base-year CAD')
+  const futureYear = await dialog.getByRole('combobox', { name: 'Jump to year' }).locator('option').nth(10).textContent()
+  await dialog.getByRole('combobox', { name: 'Jump to year' }).selectOption(futureYear!)
+  const cell = info.project.name === 'desktop'
+    ? dialog.locator(`.annual-sheet-table td[headers$="-year-${futureYear}"]`).filter({ hasText: 'CA$' }).first()
+    : dialog.locator('.annual-year-row .annual-year-value').filter({ hasText: 'CA$' }).first()
+  const realCell = await cell.textContent()
   await sheetBasis.getByRole('button', { name: 'With inflation', exact: true }).click()
   await expect(sheetBasis.getByRole('button', { name: 'With inflation', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(dialog.locator('.annual-sheet-scope')).toContainText('Nominal CAD')
+  await expect.poll(() => cell.textContent()).not.toBe(realCell)
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   await expect(income.locator('.chart-currency')).toContainText("today's dollars")
   await expect(tax.locator('.chart-currency')).toContainText("today's dollars")
+})
+
+test('persisted nominal displayMode never forces legacy charts or annual sheet out of today’s dollars', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(async () => {
+    const { useStore } = await import('/src/store.ts')
+    useStore.setState({ displayMode: 'nominal' })
+  })
+  await page.reload()
+  await chooseMode(page, 'professional')
+  await showProfessionalResults(page)
+
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fire-inputs')!).state.displayMode)).toBe('nominal')
+
+  for (const testId of ['balances-chart-basis', 'income-chart-basis', 'tax-chart-basis']) {
+    const basis = page.getByTestId(testId)
+    await basis.scrollIntoViewIfNeeded()
+    await expect(basis.getByRole('button', { name: "Today's dollars", exact: true })).toHaveAttribute('aria-pressed', 'true')
+  }
+
+  await page.locator('#results-overview').scrollIntoViewIfNeeded()
+  await page.locator('#results-overview').getByRole('button', { name: 'Annual financial details' }).click()
+  const dialog = page.locator('.annual-sheet-dialog')
+  await expect(dialog.getByTestId('annual-sheet-basis').getByRole('button', { name: "Today's dollars", exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog.locator('.annual-sheet-scope')).toContainText('Base-year CAD')
 })
 
 test('French 320px keeps every chart and dialog basis toggle inside its container without overflow', async ({ page }) => {

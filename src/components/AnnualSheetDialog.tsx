@@ -65,9 +65,6 @@ function AnnualSheetSession({ model, moneyMode = 'real', onClose, destination }:
   const [view, setView] = useState<"year" | "table">("year")
   const [activeMoneyMode, setActiveMoneyMode] = useState<'real' | 'nominal'>(moneyMode)
   useEffect(() => {
-    setActiveMoneyMode(moneyMode)
-  }, [moneyMode])
-  useEffect(() => {
     const media = window.matchMedia("(max-width: 640px)")
     const update = () => setPhone(media.matches)
     media.addEventListener("change", update)
