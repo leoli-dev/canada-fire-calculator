@@ -22,6 +22,14 @@
 .annual-sheet-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: none; }
 .annual-sheet-controls label { font-size: var(--fs-meta); }
 .annual-sheet-controls button:disabled { opacity: .5; cursor: default; }
+.annual-sheet-dialog .chart-basis { flex: 0 1 auto; max-width: 100%; grid-auto-columns: auto; }
+.annual-sheet-dialog .chart-basis button {
+  min-height: 32px; padding: 4px 10px; border: 0; border-radius: var(--r-control);
+  background: transparent; color: var(--ink-2); box-shadow: none;
+}
+.annual-sheet-dialog .chart-basis button[aria-pressed="true"] {
+  background: var(--surface); color: var(--ink); box-shadow: 0 1px 1px var(--line-strong);
+}
 .annual-sheet-help { margin: 6px 0; font-size: var(--fs-caption); color: var(--ink-2); }
 .annual-sheet-announcement { font-size: var(--fs-meta); }
 .annual-sheet-scroll { min-height: 0; min-width: 0; flex: 1 1 100px; overflow: auto; scroll-padding-top: 48px; scroll-padding-left: 172px; position: relative; border: 1px solid var(--line-strong); overscroll-behavior: contain; }
@@ -88,6 +96,7 @@
   .annual-sheet-controls > * { flex: 0 1 auto; max-width: 100%; }
   .annual-sheet-controls .field { margin: 0; }
   .annual-sheet-controls button { font-size: var(--fs-caption); }
+  .annual-sheet-dialog .chart-basis button { min-height: 44px; }
   .annual-sheet-dialog select { font-size: var(--fs-body); min-height: 44px; }
   .annual-sheet-help { display: none; }
   .annual-sheet-body { display: flex; flex-direction: column; }

@@ -195,7 +195,7 @@ export default function App() {
 
   return (
     <div className={`app${professional ? ' app-professional' : ''}${guidedTabs ? ' has-result-tabs' : ''}`}>
-      <AppBar showResults={!!canonicalResult || (!!result && !hasBlockingIssues)} />
+      <AppBar />
       {/* Match GuidedFlow's question branch, including a stale-result transition. */}
       {!(entryMode === 'guided' && !storageIssue && guidedView !== 'review' && (guidedView !== 'results' || resultRevision !== inputRevision)) && <AnalyticsPrompt />}
 

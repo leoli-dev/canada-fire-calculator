@@ -8,7 +8,7 @@
 .chart-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .chart-heading h3 { flex: 1 1 200px; min-width: 0; }
 .chart-heading .chart-legend { margin-left: auto; max-width: 100%; }
-.chart-heading .chart-basis { flex: 0 1 auto; max-width: 100%; grid-auto-columns: auto; }
+.chart-basis { flex: 0 1 auto; max-width: 100%; grid-auto-columns: auto; }
 .chart-basis .ui-button { min-height: 32px; padding: 4px 10px; font-size: var(--fs-meta); text-wrap: balance; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 12px; }
 .chart-legend .ui-button { padding: 4px 8px; gap: 6px; font-size: var(--fs-meta); min-height: 32px; color: var(--ink); background: var(--surface); border-color: var(--line-strong); }
@@ -42,6 +42,7 @@
   .results-navigation a[aria-current='true'] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
   .results-nav-annual { min-height: 44px; }
   .chart-legend .ui-button { min-height: 44px; }
+  .chart-basis .ui-button { min-height: 44px; }
   .chart-plot { height: 200px; }
   .result-section { scroll-margin-top: calc(128px + env(safe-area-inset-top)); }
   .professional-layout .result-section { scroll-margin-top: 76px; }

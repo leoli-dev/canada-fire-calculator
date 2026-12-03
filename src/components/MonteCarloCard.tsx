@@ -18,7 +18,7 @@ import type { MonteCarloResult } from '../engine/monteCarlo'
 import { useCad, useCadCompact } from '../format'
 import { track } from '../analytics'
 import { Jargon } from './Jargon'
-import { useMoneyBasis } from './MoneyBasis'
+import { MoneyBasisToggle, useMoneyBasis } from './MoneyBasis'
 import { matchesMcRequest, type McRequest, type McResponse } from '../mcProtocol'
 
 export function MonteCarloCard(props: { inputs: Inputs; inputRevision: number; ruleVersion: string }) {
@@ -89,7 +89,7 @@ export function MonteCarloCard(props: { inputs: Inputs; inputRevision: number; r
     }
   }
 
-  const { k, note } = useMoneyBasis({ inflation: props.inputs.inflation ?? 0.021, currentAge: props.inputs.currentAge })
+  const { mode, setMode, k, note } = useMoneyBasis({ inflation: props.inputs.inflation ?? 0.021, currentAge: props.inputs.currentAge })
   const data = mc?.bands.map((b, i) => ({
     age: b.age,
     p10: Math.round(b.p10 * k(b.age)),
@@ -104,6 +104,7 @@ export function MonteCarloCard(props: { inputs: Inputs; inputRevision: number; r
     <div className="chart-card">
       <div className="card-head">
         <h3>{t('mcTitle')}</h3>
+        {mc && <MoneyBasisToggle chart={t('mcTitle')} mode={mode} onChange={setMode} testId="mc-chart-basis" />}
         <Button variant="primary" className="primary" onClick={run} disabled={running}>
           {running ? t('mcRunning') : t('mcRun')}
         </Button>

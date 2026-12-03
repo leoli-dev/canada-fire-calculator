@@ -8,18 +8,13 @@ import { useStore } from '../../store'
 
 afterEach(cleanup)
 describe('AppBar', () => {
-  it('only presents display basis controls with results and updates the existing store', async () => {
-    const view = render(<AppBar showResults={false} />)
+  it('does not render global display basis controls in the app bar', () => {
+    render(<AppBar />)
     expect(screen.queryByRole('group', { name: 'Amount display' })).toBeNull()
-    view.rerender(<AppBar showResults />)
-    const display = screen.getByRole('group', { name: 'Amount display' })
-    await userEvent.click(within(display).getByRole('button', { name: 'Nominal' }))
-    expect(useStore.getState().displayMode).toBe('nominal')
-    await userEvent.click(within(display).getByRole('button', { name: 'Real' }))
-    expect(useStore.getState().displayMode).toBe('real')
+    expect(document.querySelector('.app-display-basis')).toBeNull()
   })
   it('opens the menu by keyboard, traps focus, closes on Escape and restores its trigger', async () => {
-    render(<AppBar showResults={false} />)
+    render(<AppBar />)
     const trigger = screen.getByRole('button', { name: 'Menu' })
     trigger.focus()
     await userEvent.keyboard('{Enter}')
@@ -33,7 +28,7 @@ describe('AppBar', () => {
     expect(document.activeElement).toBe(trigger)
   })
   it('selects an entry mode through the menu without introducing separate state', async () => {
-    render(<AppBar showResults={false} />)
+    render(<AppBar />)
     await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Professional' }))
     expect(useStore.getState().entryMode).toBe('professional')

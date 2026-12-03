@@ -4,90 +4,164 @@ import { showProfessionalResults } from './fixtures/professional'
 
 const topTick = (card: Locator) => card.locator('.recharts-yAxis .recharts-cartesian-axis-tick-value').last().textContent()
 
-test('the income chart basis toggle drives the shared money basis without moving the results pane', async ({ page }, info) => {
+test('each chart basis toggle only rescales its own card without changing sibling charts or app bar', async ({ page }, info) => {
   await page.goto('/')
   await chooseMode(page, 'professional')
   await showProfessionalResults(page)
-  const card = page.locator('.chart-card', { has: page.getByTestId('income-chart-basis') })
-  const toggle = card.getByTestId('income-chart-basis')
-  const nominal = toggle.getByRole('button', { name: 'With inflation', exact: true })
-  await card.scrollIntoViewIfNeeded()
-  await expect(card.locator('.recharts-yAxis')).toBeVisible()
-  const realTop = await topTick(card)
-  const before = await page.locator('#results').evaluate(element => element.scrollTop)
+  await expect(page.locator('.app-display-basis')).toHaveCount(0)
 
-  await nominal.click()
-  await expect(nominal).toHaveAttribute('aria-pressed', 'true')
-  await expect(card.locator('.chart-currency')).toContainText('annual inflation')
-  await expect.poll(() => topTick(card)).not.toBe(realTop)
-  if (info.project.name === 'desktop') {
-    // The app bar switch shows the same basis, and the reader stays at the chart.
-    await expect(page.locator('.app-display-basis').getByRole('button', { name: 'Nominal', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    expect(Math.abs(await page.locator('#results').evaluate(element => element.scrollTop) - before)).toBeLessThanOrEqual(2)
-    await expect(nominal).toBeInViewport()
-  }
-
-  await toggle.getByRole('button', { name: "Today's dollars", exact: true }).press('Enter')
-  await expect.poll(() => topTick(card)).toBe(realTop)
-})
-
-test('the balances chart has the same toggle and keeps both charts on one basis', async ({ page }) => {
-  await page.goto('/')
-  await chooseMode(page, 'professional')
-  await showProfessionalResults(page)
   const balances = page.locator('.chart-card', { has: page.getByTestId('balances-chart-basis') })
   const income = page.locator('.chart-card', { has: page.getByTestId('income-chart-basis') })
+  const tax = page.locator('.chart-card', { has: page.getByTestId('tax-chart-basis') })
+
   await balances.scrollIntoViewIfNeeded()
   await expect(balances.locator('.recharts-yAxis')).toBeVisible()
-  const realTop = await topTick(balances)
-  await expect(balances.locator('.chart-currency')).toContainText("today's dollars")
+  const balancesRealTop = await topTick(balances)
 
-  await balances.getByRole('button', { name: 'With inflation', exact: true }).click()
-  await expect.poll(() => topTick(balances)).not.toBe(realTop)
-  await expect(balances.locator('.chart-currency')).toContainText('annual inflation')
-  await expect(income.getByRole('button', { name: 'With inflation', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await tax.scrollIntoViewIfNeeded()
+  await expect(tax.locator('.recharts-yAxis')).toBeVisible()
+  const taxRealTop = await topTick(tax)
+
+  const incomeToggle = income.getByTestId('income-chart-basis')
+  const incomeNominal = incomeToggle.getByRole('button', { name: 'With inflation', exact: true })
+  await incomeNominal.scrollIntoViewIfNeeded()
+  await expect(income.locator('.recharts-yAxis')).toBeVisible()
+  const incomeRealTop = await topTick(income)
+  const before = await page.locator('#results').evaluate(element => element.scrollTop)
+
+  await incomeNominal.click()
+  await expect(incomeNominal).toHaveAttribute('aria-pressed', 'true')
   await expect(income.locator('.chart-currency')).toContainText('annual inflation')
-  // The basis is stated inside each card; no loose note sits between the cards.
+  await expect.poll(() => topTick(income)).not.toBe(incomeRealTop)
+  if (info.project.name === 'desktop') {
+    expect(Math.abs(await page.locator('#results').evaluate(element => element.scrollTop) - before)).toBeLessThanOrEqual(2)
+    await expect(incomeNominal).toBeInViewport()
+  }
+
+  // Sibling charts stay in Today's dollars with unchanged Y-axis ticks.
+  await expect(balances.getByTestId('balances-chart-basis').getByRole('button', { name: "Today's dollars", exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(balances.locator('.chart-currency')).toContainText("today's dollars")
+  expect(await topTick(balances)).toBe(balancesRealTop)
+  await expect(tax.getByTestId('tax-chart-basis').getByRole('button', { name: "Today's dollars", exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(tax.locator('.chart-currency')).toContainText("today's dollars")
+  expect(await topTick(tax)).toBe(taxRealTop)
+
+  await incomeToggle.getByRole('button', { name: "Today's dollars", exact: true }).press('Enter')
+  await expect.poll(() => topTick(income)).toBe(incomeRealTop)
   await expect(page.locator('.nominal-note')).toHaveCount(0)
 })
 
-test('the tax chart toggle rescales it, and Monte Carlo states the basis it plots', async ({ page }) => {
+test('balances, tax, Monte Carlo, and annual sheet toggles rescale independently', async ({ page }) => {
   await page.goto('/')
   await chooseMode(page, 'professional')
   await showProfessionalResults(page)
+
+  const balances = page.locator('.chart-card', { has: page.getByTestId('balances-chart-basis') })
+  const income = page.locator('.chart-card', { has: page.getByTestId('income-chart-basis') })
   const tax = page.locator('.chart-card', { has: page.getByTestId('tax-chart-basis') })
+  const mc = page.locator('.chart-card', { has: page.getByRole('heading', { name: 'Monte Carlo', exact: false }) })
+
+  // ProjectionChart toggles independently from IncomeChart.
+  await balances.scrollIntoViewIfNeeded()
+  await expect(balances.locator('.recharts-yAxis')).toBeVisible()
+  const balancesRealTop = await topTick(balances)
+  await balances.getByTestId('balances-chart-basis').getByRole('button', { name: 'With inflation', exact: true }).click()
+  await expect.poll(() => topTick(balances)).not.toBe(balancesRealTop)
+  await expect(balances.locator('.chart-currency')).toContainText('annual inflation')
+  await expect(income.getByTestId('income-chart-basis').getByRole('button', { name: "Today's dollars", exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(income.locator('.chart-currency')).toContainText("today's dollars")
+
+  // TaxChart toggles independently.
   await tax.scrollIntoViewIfNeeded()
   await expect(tax.getByTestId('tax-chart-basis')).toHaveAttribute('aria-label', 'Amount display for Tax composition by source')
   await expect(tax.locator('.recharts-yAxis')).toBeVisible()
-  const realTop = await topTick(tax)
-  await tax.getByRole('button', { name: 'With inflation', exact: true }).click()
-  await expect.poll(() => topTick(tax)).not.toBe(realTop)
+  const taxRealTop = await topTick(tax)
+  await tax.getByTestId('tax-chart-basis').getByRole('button', { name: 'With inflation', exact: true }).click()
+  await expect.poll(() => topTick(tax)).not.toBe(taxRealTop)
   await expect(tax.locator('.chart-currency')).toContainText('annual inflation')
 
-  const mc = page.locator('.chart-card', { has: page.getByRole('heading', { name: 'Monte Carlo', exact: false }) })
+  // MonteCarloCard renders mc-chart-basis after Run and rescales independently.
   await mc.scrollIntoViewIfNeeded()
+  await expect(mc.getByTestId('mc-chart-basis')).toHaveCount(0)
   await mc.getByRole('button', { name: /Run/ }).click()
-  await expect(mc.getByTestId('mc-basis-note')).toContainText('annual inflation', { timeout: 30_000 })
-  await tax.getByRole('button', { name: "Today's dollars", exact: true }).click()
+  await expect(mc.getByTestId('mc-chart-basis')).toBeVisible({ timeout: 30_000 })
   await expect(mc.getByTestId('mc-basis-note')).toContainText("today's dollars")
+  await expect(mc.locator('.recharts-yAxis')).toBeVisible()
+  const mcRealTop = await topTick(mc)
+  await mc.getByTestId('mc-chart-basis').getByRole('button', { name: 'With inflation', exact: true }).click()
+  await expect(mc.getByTestId('mc-basis-note')).toContainText('annual inflation')
+  await expect.poll(() => topTick(mc)).not.toBe(mcRealTop)
+
+  // Resetting TaxChart does not alter Monte Carlo.
+  await tax.scrollIntoViewIfNeeded()
+  await tax.getByTestId('tax-chart-basis').getByRole('button', { name: "Today's dollars", exact: true }).click()
+  await expect(tax.locator('.chart-currency')).toContainText("today's dollars")
+  await expect(mc.getByTestId('mc-basis-note')).toContainText('annual inflation')
+
+  // AnnualSheetDialog toggles locally without affecting external charts.
+  await page.locator('#results-overview').scrollIntoViewIfNeeded()
+  await page.locator('#results-overview').getByRole('button', { name: 'Annual financial details' }).click()
+  const dialog = page.locator('.annual-sheet-dialog')
+  await expect(dialog).toBeVisible()
+  const sheetBasis = dialog.getByTestId('annual-sheet-basis')
+  await expect(sheetBasis.getByRole('button', { name: "Today's dollars", exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog.locator('.annual-sheet-scope')).toContainText('Base-year CAD')
+  await sheetBasis.getByRole('button', { name: 'With inflation', exact: true }).click()
+  await expect(sheetBasis.getByRole('button', { name: 'With inflation', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog.locator('.annual-sheet-scope')).toContainText('Nominal CAD')
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(income.locator('.chart-currency')).toContainText("today's dollars")
+  await expect(tax.locator('.chart-currency')).toContainText("today's dollars")
 })
 
-test('the French toggle fits inside the chart heading', async ({ page }) => {
+test('French 320px keeps every chart and dialog basis toggle inside its container without overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
   await page.goto('/')
   await chooseMode(page, 'professional')
   await chooseLanguage(page, 'FR')
   await showProfessionalResults(page)
-  for (const testId of ['balances-chart-basis', 'income-chart-basis', 'tax-chart-basis']) {
-  const heading = page.locator('.chart-heading', { has: page.getByTestId(testId) })
-  await heading.scrollIntoViewIfNeeded()
-  const box = await heading.evaluate(element => {
-    const control = element.querySelector('.chart-basis')!.getBoundingClientRect()
-    const own = element.getBoundingClientRect()
-    return { left: control.left - own.left, right: own.right - control.right, overflow: element.scrollWidth - element.clientWidth }
-  })
-  expect(box.left).toBeGreaterThanOrEqual(0)
-  expect(box.right).toBeGreaterThanOrEqual(0)
-  expect(box.overflow).toBeLessThanOrEqual(0)
+
+  const mc = page.locator('.chart-card', { has: page.getByRole('heading', { name: 'Monte-Carlo', exact: false }) })
+  await mc.scrollIntoViewIfNeeded()
+  await mc.getByRole('button', { name: /Lancer/ }).click()
+  await expect(mc.getByTestId('mc-chart-basis')).toBeVisible({ timeout: 30_000 })
+
+  for (const [containerSelector, testId] of [
+    ['.chart-heading', 'balances-chart-basis'],
+    ['.chart-heading', 'income-chart-basis'],
+    ['.chart-heading', 'tax-chart-basis'],
+    ['.card-head', 'mc-chart-basis'],
+  ] as const) {
+    const container = page.locator(containerSelector, { has: page.getByTestId(testId) })
+    await container.scrollIntoViewIfNeeded()
+    const box = await container.evaluate(element => {
+      const control = element.querySelector('.chart-basis')!.getBoundingClientRect()
+      const own = element.getBoundingClientRect()
+      return { left: control.left - own.left, right: own.right - control.right, overflow: element.scrollWidth - element.clientWidth }
+    })
+    expect(box.left).toBeGreaterThanOrEqual(0)
+    expect(box.right).toBeGreaterThanOrEqual(0)
+    expect(box.overflow).toBeLessThanOrEqual(0)
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+
+  await page.locator('#results-overview').scrollIntoViewIfNeeded()
+  await page.locator('#results-overview').getByRole('button', { name: 'Détails financiers annuels' }).click()
+  const dialog = page.locator('.annual-sheet-dialog')
+  await expect(dialog.getByTestId('annual-sheet-basis')).toBeVisible()
+  const dialogBox = await dialog.locator('.annual-sheet-controls').evaluate(element => {
+    const control = element.querySelector('.chart-basis')!.getBoundingClientRect()
+    const own = element.getBoundingClientRect()
+    return {
+      left: control.left - own.left,
+      right: own.right - control.right,
+      overflow: element.scrollWidth - element.clientWidth,
+      viewportOverflow: document.documentElement.scrollWidth - innerWidth,
+    }
+  })
+  expect(dialogBox.left).toBeGreaterThanOrEqual(0)
+  expect(dialogBox.right).toBeGreaterThanOrEqual(0)
+  expect(dialogBox.overflow).toBeLessThanOrEqual(0)
+  expect(dialogBox.viewportOverflow).toBeLessThanOrEqual(0)
 })

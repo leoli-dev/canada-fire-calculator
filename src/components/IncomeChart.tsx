@@ -36,7 +36,7 @@ export function IncomeChart(props: {
   const cad = useCad()
   const detailCad = useCadDetail()
   const cadTick = useCadCompact()
-  const { k, note } = useMoneyBasis(props.basis)
+  const { mode, setMode, k, note } = useMoneyBasis(props.basis)
   const data = incomeChartData(props.result, k)
 
   const hasPostFireIncome = data.some(d => d.postFireIncome > 0)
@@ -105,7 +105,7 @@ export function IncomeChart(props: {
   return (
     <div className="chart-card">
       <div className="chart-heading"><h3 id={`${id}-title`}>{t('incomeChartTitle')}</h3>
-      <MoneyBasisToggle chart={t('incomeChartTitle')} testId="income-chart-basis" />
+      <MoneyBasisToggle chart={t('incomeChartTitle')} mode={mode} onChange={setMode} testId="income-chart-basis" />
       <ChartLegend title={t('incomeChartTitle')} series={series} hidden={hidden} toggle={toggle} />
       </div>
       {/* FE-45: the chart is one image to assistive tech, described in words. */}
